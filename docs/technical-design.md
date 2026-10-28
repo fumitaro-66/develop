@@ -154,17 +154,17 @@
 - **第2回の詳細設計で決める**（どれも現時点では未実装・未検証）：
   1. `COMMIT` の結果の判定。`COMMIT` の結果に応じて画面の状態を更新し、`COMMIT` が成功したあとにエラーが起きた場合など、保存の結果がはっきりしない場合は、保存先を確かめ直す。
   2. `ROLLBACK` が失敗した場合、トランザクションがすでに終わっていた場合（D-014-2・D-014-5・D-014-6で観測）、取り消しの結果がはっきりしない場合の、判断の条件と処理。通常の再試行で安全に戻せる場合と、状態を確かめる必要がある場合を分ける。
-  3. 表・列・外部キー、一意制約、削除時の動作、`synchronous` の設定。
+  3. 表・列・外部キー、一意制約、削除時の動作（4.5で設計案として確定。2026-10-28）、`synchronous` の設定（未決定）。
 - **未検証**：電源断、異常終了のあとの復旧、実機（iOS 27）、アプリ本体に組み込んだ場合の安全性。確認済みの事実と混同しない。
 
 ### 4.3 IDの一意性と関連付け
 - 各モデルのIDはアプリが `UUID()` で生成する。
-- IDと `weekKey` の一意性は、保存前の処理と復元前の検証で保証する。SQLiteの一意制約を併せて使うかは、第2回の詳細設計で決める。
+- IDと `weekKey` の一意性は、保存前の処理と復元前の検証で保証する。あわせて、SQLiteの主キーと一意制約（`UNIQUE`）を二重の守りとして使う（4.5）。
 - **【設計上の判断（SwiftData の検証記録）】**（2026-10-28、D-005の結果を受けて決定）アプリのモデルには `@Attribute(.unique)` を付けない。D-005で、同じIDのデータを保存するとエラーにならず既存データが上書きされたため、重複を検出する手段にならず、バックアップ復元時などに気づかないままデータを失うおそれがある。
   - 各モデルのIDはアプリが生成する（上記）。
   - バックアップ復元では、データを置き換える前に、IDの重複と参照先の整合性（関連付けの相手が存在すること）を検証する。問題があれば復元全体を中止し、現行データを変更しない（7章、data-design 6章）。
   - 上の2点（IDはアプリが生成する、復元の前にIDの重複と参照先を検証する）は、Eでも有効な要求として引き継ぐ。
-- 関連データの削除の方法（外部キーの `ON DELETE` を使うかどうか）は、第2回の詳細設計で決める。どの方法でも、自動テストで関連データが残らないことを確かめる。
+- 関連データの削除は、外部キーの `ON DELETE RESTRICT` を前提に、削除処理で明示して行う（4.5）。自動テストで関連データが残らないことを確かめる（DB-007、D-003）。
 
 ### 4.4 検証結果の記録
 第1段階で4.1の未検証事項を確認したら、次の表に結果を記録する。記録した結果をもとに設計を確定または変更する場合は、ユーザーの承認を得る。
@@ -187,6 +187,128 @@
 | 数値数量の保存形式（Decimal型属性／文字列） | D-006 | 2026-10-26 | iPhone 15シミュレーター（iOS 17.2）、Xcode 15.2。保存後にコンテナを破棄し、同じストアを新しいコンテナで再読み込み（アプリのプロセス再起動ではない） | **Decimal型属性：8件中2件が不一致。** SQLiteの列は宣言型 `DECIMAL` だが、実際の格納型は `real`（浮動小数）または `integer` だった。1÷3（38桁）は `0.333333333333333` に、入力上限内の `1.000000000000000001`（20文字）は `1` になった。0.1、0.123456789、99999、0.3、12345.6789012345、0.0015は一致した。**文字列：8件すべて一致**（格納型 `text`） | **正規化済み10進文字列（String型属性）で保存する方式に確定**（2026-10-26、ユーザー承認）。理由：Decimal型属性では、入力上限内の値でも精度が失われることを確認したため。data-design 3.1 に反映済み |
 | iOS版FoundationのDecimal | R-005、R-019、S-024、S-034〜S-039、B-012 | 未実施 | | | |
 | 計算精度 | S-024、S-036〜S-039 | 未実施 | | | |
+
+### 4.5 データベースの表の設計（第2回の詳細設計）
+2026-10-28 設計案として確定（ユーザー承認）。data-design 2章の論理データモデルを、次の表で保存する（IngredientNameMapping はアプリ内の定数で、表を作らない）。**これは設計の確定であり、SQLite 3.43.2での制約（`NOT NULL`・空白の条件・`CHECK`・`UNIQUE`・外部キー）の実際の動作や、アプリ全体の安全性を確かめたものではない。** 実際の動作は test-design DB-001〜DB-008 で確かめる。
+
+**接続のたびに行う設定**：`PRAGMA journal_mode=DELETE` と `PRAGMA foreign_keys=ON` を設定し、読み直して有効になったことを確かめる（SQLiteの外部キーは接続ごとに有効にしないと働かない）。
+
+```sql
+CREATE TABLE recipe (
+  id TEXT NOT NULL PRIMARY KEY CHECK (length(id) = 36),
+  name TEXT NOT NULL CHECK (length(name) > 0 AND name = trim(name, ' ' || char(12288))),
+  baseline_servings INTEGER NOT NULL CHECK (baseline_servings BETWEEN 1 AND 99),
+  reference_url TEXT,
+  notes TEXT,
+  created_at TEXT,
+  updated_at TEXT
+);
+CREATE TABLE recipe_ingredient (
+  id TEXT NOT NULL PRIMARY KEY CHECK (length(id) = 36),
+  recipe_id TEXT NOT NULL REFERENCES recipe(id) ON DELETE RESTRICT,
+  ingredient_name TEXT NOT NULL CHECK (length(ingredient_name) > 0 AND ingredient_name = trim(ingredient_name, ' ' || char(12288))),
+  quantity_type TEXT NOT NULL CHECK (quantity_type IN ('numeric', 'text')),
+  numeric_amount TEXT,
+  unit TEXT,
+  text_amount TEXT,
+  display_order INTEGER NOT NULL CHECK (display_order >= 0),
+  CHECK (
+    (quantity_type = 'numeric'
+      AND numeric_amount IS NOT NULL AND length(numeric_amount) > 0
+      AND unit IS NOT NULL AND length(unit) > 0 AND unit = trim(unit, ' ' || char(12288))
+      AND text_amount IS NULL)
+    OR
+    (quantity_type = 'text'
+      AND text_amount IS NOT NULL AND length(text_amount) > 0 AND text_amount = trim(text_amount, ' ' || char(12288))
+      AND numeric_amount IS NULL AND unit IS NULL)
+  )
+);
+CREATE INDEX recipe_ingredient_recipe_id ON recipe_ingredient(recipe_id);
+
+CREATE TABLE weekly_plan (
+  id TEXT NOT NULL PRIMARY KEY CHECK (length(id) = 36),
+  week_key TEXT NOT NULL UNIQUE CHECK (week_key GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]')
+);
+CREATE TABLE planned_dish (
+  id TEXT NOT NULL PRIMARY KEY CHECK (length(id) = 36),
+  plan_id TEXT NOT NULL REFERENCES weekly_plan(id) ON DELETE RESTRICT,
+  recipe_id TEXT NOT NULL REFERENCES recipe(id) ON DELETE RESTRICT,
+  weekday INTEGER NOT NULL CHECK (weekday BETWEEN 1 AND 7),
+  servings INTEGER NOT NULL CHECK (servings BETWEEN 1 AND 99),
+  display_order INTEGER NOT NULL CHECK (display_order >= 0)
+);
+CREATE INDEX planned_dish_plan_id ON planned_dish(plan_id);
+CREATE INDEX planned_dish_recipe_id ON planned_dish(recipe_id);
+
+CREATE TABLE seasoning (
+  id TEXT NOT NULL PRIMARY KEY CHECK (length(id) = 36),
+  seasoning_name TEXT NOT NULL UNIQUE CHECK (length(seasoning_name) > 0 AND seasoning_name = trim(seasoning_name, ' ' || char(12288))),
+  source_type TEXT NOT NULL CHECK (source_type IN ('initial', 'user'))
+);
+
+CREATE TABLE shopping_list_week (
+  week_key TEXT NOT NULL PRIMARY KEY CHECK (week_key GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]'),
+  needs_recalculation INTEGER NOT NULL DEFAULT 0 CHECK (needs_recalculation IN (0, 1))
+);
+CREATE TABLE shopping_list_item (
+  week_key TEXT NOT NULL REFERENCES shopping_list_week(week_key) ON DELETE RESTRICT,
+  item_key TEXT NOT NULL CHECK (length(item_key) > 0),
+  aggregation_name TEXT NOT NULL CHECK (length(aggregation_name) > 0 AND aggregation_name = trim(aggregation_name, ' ' || char(12288))),
+  quantity_type TEXT NOT NULL CHECK (quantity_type IN ('numeric', 'text')),
+  numeric_quantity TEXT,
+  unit TEXT,
+  text_quantity TEXT,
+  PRIMARY KEY (week_key, item_key),
+  CHECK (
+    (quantity_type = 'numeric'
+      AND numeric_quantity IS NOT NULL AND length(numeric_quantity) > 0
+      AND unit IS NOT NULL AND length(unit) > 0 AND unit = trim(unit, ' ' || char(12288))
+      AND text_quantity IS NULL)
+    OR
+    (quantity_type = 'text'
+      AND text_quantity IS NOT NULL AND length(text_quantity) > 0 AND text_quantity = trim(text_quantity, ' ' || char(12288))
+      AND numeric_quantity IS NULL AND unit IS NULL)
+  )
+);
+CREATE TABLE shopping_list_item_state (
+  week_key TEXT NOT NULL,
+  item_key TEXT NOT NULL,
+  manually_removed INTEGER NOT NULL DEFAULT 0 CHECK (manually_removed IN (0, 1)),
+  purchased INTEGER NOT NULL DEFAULT 0 CHECK (purchased IN (0, 1)),
+  PRIMARY KEY (week_key, item_key),
+  FOREIGN KEY (week_key, item_key) REFERENCES shopping_list_item(week_key, item_key) ON DELETE RESTRICT
+);
+
+CREATE TABLE meta (
+  key TEXT NOT NULL PRIMARY KEY,
+  value INTEGER NOT NULL
+);
+```
+
+**DBの制約とアプリの役割の分担**
+- DBの制約（`CHECK`・`UNIQUE`・外部キー）は、アプリの入力検証を補う二重の守りであり、業務上の規則のすべてを代わりに守るものではない。
+- `id`：アプリが `UUID()` で作る。DBは長さ36だけを補助的に確かめ、UUIDとして正しい形式かまでは保証しない。
+- `week_key`：DBは `yyyy-MM-dd` の文字の並びだけを確かめる。実在する日付で、月曜日であることは、アプリが確かめる。
+- 数量：DBは、列が `NULL` かどうか、空でないか、数量の種別と単位の組み合わせだけを確かめる。数量が正規化されているか（data-design 3.1）、単位が正しいかは、アプリが確かめる。
+- `item_key`：DBは空の文字列を拒否し、週と組み合わせた主キーで重複を拒否するだけである。固定キーの作り方（data-design 2章）は、アプリの役割である。
+- 空白の条件（`length(x) > 0 AND x = trim(x, ' ' || char(12288))`）は、前後の半角スペース・全角空白を除去済みであることを確かめる制約であり、空白を自動で除去するものではない。アプリの規則と同じ範囲とし、タブや改行は対象にしない。全角空白を指定した `trim` の動作は、DB-002で確かめてから採用を確定する。
+- 主キーの列には、すべて `NOT NULL` を明示する（SQLiteでは、`INTEGER PRIMARY KEY` でも `WITHOUT ROWID` でもない表の主キーにNULLが入りうると公式ドキュメントにあるため）。
+- 再計算するかどうかの判断などは、アプリの役割である。
+
+**【設計上の判断】**（2026-10-28）
+- 買い物リストの週（`shopping_list_week`）から `weekly_plan` への外部キーは設けない。献立のない週にもリストを持てることは、設計上の判断として扱う（確認済みの仕様ではない）。
+- 必須の文字列の列には、DB側にも空白の条件を設ける。
+- 状態の行（`shopping_list_item_state`）は項目と同時に作り、購入済み・手動削除の操作では `UPDATE` だけを使う。
+- 表記ゆれ対応表はアプリ内の定数とし、DB・バックアップの対象から外す。対応表が変わっても、アプリの更新時に全週を一括で再計算しない。
+- 削除は外部キーの `ON DELETE RESTRICT` を前提とし、関連するデータを1つのトランザクションの中で明示して削除する。途中で失敗した場合は、全体を取り消して一部だけの変更を残さない（4.2a）。
+- 保存では `INSERT OR REPLACE` を使わず、通常の `INSERT` と明示した `UPDATE` を使う（意図しない既存行の置き換えを避けるため。D-005でSwiftDataが既存データを黙って上書きした問題と同じことを起こさない）。
+
+**次の段階（保存処理の設計）で決めること**（現時点では未決定・未実装）
+- `meta.revision`：作成時に0を入れ、保存が確定したときだけ同じトランザクションの中で増やし、保存の結果がはっきりしない場合は読み直して判定する、という方針を前提に、具体的な処理を決める（D-016と同じ考え方）。
+- 接続の管理、`COMMIT` の結果の判定、`ROLLBACK` が失敗した場合の扱い（4.2a）。
+- 計算そのものが失敗したときに `needs_recalculation=1` の保存も失敗した場合の、画面の表示と再読み込み後の検知。
+- 初期データ（調味料）の重複を防ぐ方法（`INSERT OR IGNORE` を使うかどうかを含む。ユーザーが追加したデータを誤って変えないこと）と、初期データの更新・削除の扱い。
+- `synchronous` の設定と、構成の版の管理（`PRAGMA user_version`）。
 
 ## 5. 日付・週の扱い
 - 週はローカルカレンダーで月曜日開始とする。
