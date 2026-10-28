@@ -8,6 +8,7 @@
 
 /* Begin PBXBuildFile section */
 		32BE1528308F3EDA0040EA0A /* WeeklyMenuApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 32BE1527308F3EDA0040EA0A /* WeeklyMenuApp.swift */; };
+		32BE15A8308F3EE00040EA0A /* NumericQuantity.swift in Sources */ = {isa = PBXBuildFile; fileRef = 32BE15A7308F3EE00040EA0A /* NumericQuantity.swift */; };
 		32BE152A308F3EDA0040EA0A /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 32BE1529308F3EDA0040EA0A /* ContentView.swift */; };
 		32BE152C308F3EDF0040EA0A /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 32BE152B308F3EDF0040EA0A /* Assets.xcassets */; };
 		32BE1530308F3EDF0040EA0A /* Preview Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 32BE152F308F3EDF0040EA0A /* Preview Assets.xcassets */; };
@@ -15,6 +16,7 @@
 		32BE15A2308F3EE00040EA0A /* D006StorageFormatTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 32BE15A1308F3EE00040EA0A /* D006StorageFormatTests.swift */; };
 		32BE15A4308F3EE00040EA0A /* D007AutosaveTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 32BE15A3308F3EE00040EA0A /* D007AutosaveTests.swift */; };
 		32BE15A6308F3EE00040EA0A /* D008TransactionTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 32BE15A5308F3EE00040EA0A /* D008TransactionTests.swift */; };
+		32BE15AA308F3EE00040EA0A /* NumericQuantityTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 32BE15A9308F3EE00040EA0A /* NumericQuantityTests.swift */; };
 		32BE1544308F3EE00040EA0A /* WeeklyMenuUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 32BE1543308F3EE00040EA0A /* WeeklyMenuUITests.swift */; };
 		32BE1546308F3EE00040EA0A /* WeeklyMenuUITestsLaunchTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 32BE1545308F3EE00040EA0A /* WeeklyMenuUITestsLaunchTests.swift */; };
 /* End PBXBuildFile section */
@@ -40,6 +42,7 @@
 		32BE1524308F3EDA0040EA0A /* 週献立めも.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = "週献立めも.app"; sourceTree = BUILT_PRODUCTS_DIR; };
 		32BE1527308F3EDA0040EA0A /* WeeklyMenuApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "WeeklyMenuApp.swift"; sourceTree = "<group>"; };
 		32BE1529308F3EDA0040EA0A /* ContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentView.swift; sourceTree = "<group>"; };
+		32BE15A7308F3EE00040EA0A /* NumericQuantity.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NumericQuantity.swift; sourceTree = "<group>"; };
 		32BE152B308F3EDF0040EA0A /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		32BE152F308F3EDF0040EA0A /* Preview Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = "Preview Assets.xcassets"; sourceTree = "<group>"; };
 		32BE1535308F3EE00040EA0A /* 週献立めもTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = "週献立めもTests.xctest"; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -47,6 +50,7 @@
 		32BE15A1308F3EE00040EA0A /* D006StorageFormatTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = D006StorageFormatTests.swift; sourceTree = "<group>"; };
 		32BE15A3308F3EE00040EA0A /* D007AutosaveTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = D007AutosaveTests.swift; sourceTree = "<group>"; };
 		32BE15A5308F3EE00040EA0A /* D008TransactionTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = D008TransactionTests.swift; sourceTree = "<group>"; };
+		32BE15A9308F3EE00040EA0A /* NumericQuantityTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NumericQuantityTests.swift; sourceTree = "<group>"; };
 		32BE153F308F3EE00040EA0A /* 週献立めもUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = "週献立めもUITests.xctest"; sourceTree = BUILT_PRODUCTS_DIR; };
 		32BE1543308F3EE00040EA0A /* WeeklyMenuUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "WeeklyMenuUITests.swift"; sourceTree = "<group>"; };
 		32BE1545308F3EE00040EA0A /* WeeklyMenuUITestsLaunchTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "WeeklyMenuUITestsLaunchTests.swift"; sourceTree = "<group>"; };
@@ -102,10 +106,19 @@
 			children = (
 				32BE1527308F3EDA0040EA0A /* WeeklyMenuApp.swift */,
 				32BE1529308F3EDA0040EA0A /* ContentView.swift */,
+				32BE15AB308F3EE00040EA0A /* Domain */,
 				32BE152B308F3EDF0040EA0A /* Assets.xcassets */,
 				32BE152E308F3EDF0040EA0A /* Preview Content */,
 			);
 			path = "週献立めも";
+			sourceTree = "<group>";
+		};
+		32BE15AB308F3EE00040EA0A /* Domain */ = {
+			isa = PBXGroup;
+			children = (
+				32BE15A7308F3EE00040EA0A /* NumericQuantity.swift */,
+			);
+			path = Domain;
 			sourceTree = "<group>";
 		};
 		32BE152E308F3EDF0040EA0A /* Preview Content */ = {
@@ -123,6 +136,7 @@
 				32BE15A1308F3EE00040EA0A /* D006StorageFormatTests.swift */,
 				32BE15A3308F3EE00040EA0A /* D007AutosaveTests.swift */,
 				32BE15A5308F3EE00040EA0A /* D008TransactionTests.swift */,
+				32BE15A9308F3EE00040EA0A /* NumericQuantityTests.swift */,
 			);
 			path = "週献立めもTests";
 			sourceTree = "<group>";
@@ -268,6 +282,7 @@
 			files = (
 				32BE152A308F3EDA0040EA0A /* ContentView.swift in Sources */,
 				32BE1528308F3EDA0040EA0A /* WeeklyMenuApp.swift in Sources */,
+				32BE15A8308F3EE00040EA0A /* NumericQuantity.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -279,6 +294,7 @@
 				32BE15A2308F3EE00040EA0A /* D006StorageFormatTests.swift in Sources */,
 				32BE15A4308F3EE00040EA0A /* D007AutosaveTests.swift in Sources */,
 				32BE15A6308F3EE00040EA0A /* D008TransactionTests.swift in Sources */,
+				32BE15AA308F3EE00040EA0A /* NumericQuantityTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
