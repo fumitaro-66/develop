@@ -5,7 +5,7 @@
 
 ## 2. 対象環境・基本方針
 - iPhone専用、iOS 17以降。
-- Swift、SwiftUI、SwiftDataを使用する。
+- Swift、SwiftUI、SQLite（iOS標準の `libsqlite3` を直接使う。外部ライブラリは追加しない）を使用する。
 - 縦向き画面のみ、日本語UIのみ。
 - iPhoneの外観設定に従ってライト／ダークモードを切り替える。
 - Dynamic TypeなどiPhoneの文字サイズ設定に対応し、大きな文字でもレイアウトが破綻しないようにする。

@@ -30,7 +30,8 @@ Xcodeのバージョンによって利用可能なSDKや設定が異なるため
 完了条件：初期プロジェクトがビルド・起動し、Gitに記録されている。
 
 ### 第1段階：データモデルとレシピ管理
-- SwiftDataモデルの実装（Recipe、RecipeIngredient、WeeklyPlan、PlannedDish）
+- SQLiteのデータベース層の実装（接続の管理、表の作成と構成の版の管理、トランザクションによる一括処理。詳細は第2回の詳細設計で決める）
+- 論理データモデル（data-design 2章）の8つのエンティティのうち、第1段階で扱う4つ（Recipe、RecipeIngredient、WeeklyPlan、PlannedDish）の保存と読み込み
   - WeeklyPlan・PlannedDishは、関連付けと、レシピ削除時に関連する献立登録を一括で削除する整合性の確認に必要な範囲で作る。週間献立画面は第2段階で作る。
 - レシピ一覧、登録、編集、削除
 - 入力検証、未保存変更確認
