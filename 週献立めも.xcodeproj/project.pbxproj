@@ -10,6 +10,7 @@
 		32BE1528308F3EDA0040EA0A /* WeeklyMenuApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 32BE1527308F3EDA0040EA0A /* WeeklyMenuApp.swift */; };
 		32BE15A8308F3EE00040EA0A /* NumericQuantity.swift in Sources */ = {isa = PBXBuildFile; fileRef = 32BE15A7308F3EE00040EA0A /* NumericQuantity.swift */; };
 		32BE15BF308F3EE00040EA0A /* SQLiteConnection.swift in Sources */ = {isa = PBXBuildFile; fileRef = 32BE15BE308F3EE00040EA0A /* SQLiteConnection.swift */; };
+		32BE15C4308F3EE00040EA0A /* DatabaseSchema.swift in Sources */ = {isa = PBXBuildFile; fileRef = 32BE15C3308F3EE00040EA0A /* DatabaseSchema.swift */; };
 		32BE15C2308F3EE00040EA0A /* DatabaseSetupTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 32BE15C1308F3EE00040EA0A /* DatabaseSetupTests.swift */; };
 		32BE152A308F3EDA0040EA0A /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 32BE1529308F3EDA0040EA0A /* ContentView.swift */; };
 		32BE152C308F3EDF0040EA0A /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 32BE152B308F3EDF0040EA0A /* Assets.xcassets */; };
@@ -55,6 +56,7 @@
 		32BE1529308F3EDA0040EA0A /* ContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentView.swift; sourceTree = "<group>"; };
 		32BE15A7308F3EE00040EA0A /* NumericQuantity.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NumericQuantity.swift; sourceTree = "<group>"; };
 		32BE15BE308F3EE00040EA0A /* SQLiteConnection.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SQLiteConnection.swift; sourceTree = "<group>"; };
+		32BE15C3308F3EE00040EA0A /* DatabaseSchema.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DatabaseSchema.swift; sourceTree = "<group>"; };
 		32BE15C1308F3EE00040EA0A /* DatabaseSetupTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DatabaseSetupTests.swift; sourceTree = "<group>"; };
 		32BE152B308F3EDF0040EA0A /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		32BE152F308F3EDF0040EA0A /* Preview Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = "Preview Assets.xcassets"; sourceTree = "<group>"; };
@@ -140,6 +142,7 @@
 			isa = PBXGroup;
 			children = (
 				32BE15BE308F3EE00040EA0A /* SQLiteConnection.swift */,
+				32BE15C3308F3EE00040EA0A /* DatabaseSchema.swift */,
 			);
 			path = Data;
 			sourceTree = "<group>";
@@ -325,6 +328,7 @@
 				32BE1528308F3EDA0040EA0A /* WeeklyMenuApp.swift in Sources */,
 				32BE15A8308F3EE00040EA0A /* NumericQuantity.swift in Sources */,
 				32BE15BF308F3EE00040EA0A /* SQLiteConnection.swift in Sources */,
+				32BE15C4308F3EE00040EA0A /* DatabaseSchema.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

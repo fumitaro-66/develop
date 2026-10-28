@@ -46,10 +46,12 @@ final class SQLiteConnection {
         if let handle { sqlite3_close_v2(handle) }
     }
 
-    // 接続を開き、設定を確かめる。設定が期待値と一致しなければ、閉じてからエラーにする
-    static func open(path: String) throws -> SQLiteConnection {
+    // 接続を開き、設定を確かめる。設定が期待値と一致しなければ、閉じてからエラーにする。
+    // create が false のときは、ファイルがなければ作らずにエラーにする（既存のファイルを開く処理で、新しいファイルを作らないため）
+    static func open(path: String, create: Bool) throws -> SQLiteConnection {
         var handle: OpaquePointer?
-        let code = sqlite3_open_v2(path, &handle, SQLITE_OPEN_READWRITE | SQLITE_OPEN_CREATE, nil)
+        let flags = SQLITE_OPEN_READWRITE | (create ? SQLITE_OPEN_CREATE : 0)
+        let code = sqlite3_open_v2(path, &handle, flags, nil)
         guard code == SQLITE_OK, let handle else {
             let message = handle.map { String(cString: sqlite3_errmsg($0)) } ?? "開けませんでした"
             sqlite3_close(handle)
@@ -103,6 +105,23 @@ final class SQLiteConnection {
             throw lastError()
         }
         return sqlite3_column_text(statement, 0).map { String(cString: $0) } ?? ""
+    }
+
+    // 1列目の値をすべて文字列で読む。最後まで読み終えなかった場合（読み取りの途中のエラー）はエラーにする
+    func queryStrings(_ sql: String) throws -> [String] {
+        var statement: OpaquePointer?
+        guard sqlite3_prepare_v2(handle, sql, -1, &statement, nil) == SQLITE_OK else {
+            throw lastError()
+        }
+        defer { sqlite3_finalize(statement) }
+        var values: [String] = []
+        var code = sqlite3_step(statement)
+        while code == SQLITE_ROW {
+            values.append(sqlite3_column_text(statement, 0).map { String(cString: $0) } ?? "")
+            code = sqlite3_step(statement)
+        }
+        guard code == SQLITE_DONE else { throw lastError() }
+        return values
     }
 
     // sqlite3_close を呼ぶ。SQLITE_OK のときだけ接続を閉じたものとして扱う（sqlite3_close_v2 は使わない）
