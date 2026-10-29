@@ -15,6 +15,7 @@ enum DatabaseSchemaError: Error, Equatable {
     case tablesWithoutVersion(tables: [String])    // user_version が0なのに表がある（想定外の状態）
     case missingTables(tables: [String])           // user_version が1なのに必要な表がそろっていない
     case newerVersion(Int)                          // アプリが知っている版より新しい
+    case notInitialized                             // user_version が0で表がない（構成を確かめるだけの処理では初期化しない）
 }
 
 enum DatabaseSchema {
@@ -149,12 +150,21 @@ enum DatabaseSchema {
     // user_version が0で表が1つもない場合は、初期化の途中で失敗した空のファイルとみなし、初期化をやり直す（データがないため）。
     // それ以外の想定外の状態では、作り直さずにエラーにする（technical-design 4.6、D-002）。
     static func prepareExisting(_ connection: SQLiteConnection) throws {
+        if try userVersion(connection) == 0, try existingTables(connection).isEmpty {
+            try initialize(connection)
+            return
+        }
+        try verifyExisting(connection)
+    }
+
+    // 既存のファイルの構成を確かめるだけで、表の作成や初期化はしない（technical-design 4.6 ⑥の4）。
+    // 構成が正しくなければエラーにする。user_version が0で表がない空のファイルもエラーにする
+    static func verifyExisting(_ connection: SQLiteConnection) throws {
         let version = try userVersion(connection)
         let tables = try existingTables(connection)
         switch version {
         case 0:
-            guard tables.isEmpty else { throw DatabaseSchemaError.tablesWithoutVersion(tables: tables) }
-            try initialize(connection)
+            throw tables.isEmpty ? DatabaseSchemaError.notInitialized : DatabaseSchemaError.tablesWithoutVersion(tables: tables)
         case currentVersion:
             let missing = tableNames.filter { !tables.contains($0) }
             guard missing.isEmpty else { throw DatabaseSchemaError.missingTables(tables: missing) }

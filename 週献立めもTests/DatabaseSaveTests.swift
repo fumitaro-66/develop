@@ -2,11 +2,13 @@
 //  DatabaseSaveTests.swift
 //  週献立めも
 //
-//  DB-009：保存の流れと結果の判定の単体テスト（第4段階a：DB-009-1・DB-009-2・DB-009-6・DB-009-7のデータ層）
+//  DB-009：保存の流れと結果の判定の単体テスト（データ層）
+//  第4段階a：DB-009-1・DB-009-2・DB-009-6・DB-009-7。第4段階b-1：DB-009-3・DB-009-8・DB-009-9
 //  test-design DB-009、technical-design 4.6
 //
 //  通常のユニットテストとして毎回実行する。テストごとに独立した一時ディレクトリを作り、そのテストが作ったディレクトリだけを終了時に削除する。
-//  失敗は本物のSQLiteの動作（制約違反、遅延させた外部キー）と、テストから渡す読み直しの処理で起こす。Database への失敗の注入は使わない。
+//  失敗は、できるだけ本物のSQLiteの動作（制約違反、遅延させた外部キー、RAISE(ROLLBACK)、トランザクション操作の拒否）で起こす。
+//  注入（DatabaseOperations の差し替え）を使うのは DB-009-3 だけで、テスト名と結果の記録で区別する。第4段階aのテストは差し替えない。
 //  保存先の状態は、Database が使う接続とは別に開いた確認用の接続で読む。
 //  画面の状態・表示・未保存の入力（DB-009-nS）は、このテストの対象にしない。
 //
@@ -27,6 +29,13 @@ final class DatabaseSaveTests: XCTestCase {
     }
 
     private struct ReloadFailure: Error {}
+    private struct InjectedFailure: Error {}
+
+    // 閉じる処理と開き直す処理の呼び出しを数える（本物の処理をそのまま呼ぶ。⑥に進んだかどうかの確認に使う）
+    private final class Calls {
+        var close = 0
+        var open = 0
+    }
 
     override func setUpWithError() throws {
         let directory = FileManager.default.temporaryDirectory
@@ -50,13 +59,28 @@ final class DatabaseSaveTests: XCTestCase {
         try XCTUnwrap(directory).appendingPathComponent("test.sqlite").path
     }
 
-    // データベースを作り、準備のSQLを実行してから Database に渡す
-    private func makeDatabase(setUp sql: String? = nil) throws -> Database {
+    // データベースを作り、準備のSQLを実行して閉じてから、Database で開く
+    private func makeDatabase(setUp sql: String? = nil, operations: DatabaseOperations = .live) throws -> Database {
         let connection = try DatabaseSchema.openDatabase(path: databasePath())
         if let sql { try connection.execute(sql) }
-        let database = Database(connection: connection)
+        XCTAssertEqual(connection.close(), SQLITE_OK)
+        let database = try Database(path: databasePath(), operations: operations)
         self.database = database
         return database
+    }
+
+    // 本物の処理のまま、閉じる処理と開き直す処理の呼び出しを数える
+    private static func counting(_ calls: Calls, _ base: DatabaseOperations = .live) -> DatabaseOperations {
+        var operations = base
+        operations.close = { connection in
+            calls.close += 1
+            return base.close(connection)
+        }
+        operations.open = { path in
+            calls.open += 1
+            return try base.open(path)
+        }
+        return operations
     }
 
     private static func read(_ connection: SQLiteConnection) throws -> Snapshot {
@@ -208,6 +232,115 @@ final class DatabaseSaveTests: XCTestCase {
 
         try await assertNextSaveIsRejected(database, reason: .reloadFailed)
         XCTAssertEqual(try stored(), before)
+    }
+
+    // MARK: - DB-009-3 COMMIT の失敗（トランザクションが終わる）【注入】
+
+    // 注入：本物の COMMIT のあとにエラーを返す（確定した状態を作る）
+    func testDB009_3_InjectedCommitFailureAfterCommitIsJudgedCommittedAfterReopen() async throws {
+        let calls = Calls()
+        var operations = DatabaseOperations.live
+        operations.commit = { connection in
+            try connection.execute("COMMIT")
+            throw InjectedFailure()
+        }
+        let database = try makeDatabase(operations: Self.counting(calls, operations))
+
+        let result = await database.save(changes: Self.insertSeasoning("塩"), reload: Self.read)
+
+        XCTAssertEqual(result.outcome, .committed, "開き直したあとの revision が保存前より1大きいため「確定した」")
+        XCTAssertEqual(calls.close, 1, "⑥で閉じた")
+        XCTAssertEqual(calls.open, 1, "⑥で開き直した")
+        XCTAssertNil(result.writeStopReason)
+        let expected = Snapshot(seasonings: ["塩"], revision: "1")
+        XCTAssertEqual(try stored(), expected)
+        XCTAssertEqual(loaded(result), expected, "開き直した接続で読み直したデータが保存先と一致する")
+
+        // 開き直した接続で、次の保存ができる
+        let next = await database.save(changes: Self.insertSeasoning("醤油"), reload: Self.read)
+        XCTAssertEqual(next.outcome, .committed)
+        XCTAssertEqual(try stored(), Snapshot(seasonings: ["塩", "醤油"], revision: "2"))
+    }
+
+    // 注入：本物の ROLLBACK のあとにエラーを返す（確定していない状態を作る）
+    func testDB009_3_InjectedCommitFailureAfterRollbackIsJudgedNotCommittedAfterReopen() async throws {
+        let calls = Calls()
+        var operations = DatabaseOperations.live
+        operations.commit = { connection in
+            try connection.execute("ROLLBACK")
+            throw InjectedFailure()
+        }
+        let database = try makeDatabase(operations: Self.counting(calls, operations))
+        let before = try stored()
+
+        let result = await database.save(changes: Self.insertSeasoning("塩"), reload: Self.read)
+
+        XCTAssertEqual(result.outcome, .notCommitted(.confirmedAfterReopen(stage: .commit, code: nil)),
+                       "開き直したあとの revision が保存前と同じため「確定していない」")
+        XCTAssertEqual(calls.close, 1, "⑥で閉じた")
+        XCTAssertEqual(calls.open, 1, "⑥で開き直した")
+        XCTAssertNil(result.writeStopReason)
+        XCTAssertEqual(try stored(), before)
+        XCTAssertEqual(loaded(result), before, "開き直した接続で読み直したデータが保存先と一致する")
+    }
+
+    // MARK: - DB-009-8 変更の途中でSQLiteがトランザクションを取り消す
+
+    // テスト用の一時的なデータベースだけに RAISE(ROLLBACK) のトリガーを作る（本物のSQLiteの動作）
+    func testDB009_8_RollbackBySQLiteDuringChangesIsJudgedAfterReopen() async throws {
+        let calls = Calls()
+        let database = try makeDatabase(setUp: """
+            CREATE TRIGGER test_raise_rollback BEFORE INSERT ON seasoning WHEN NEW.seasoning_name = '禁止'
+            BEGIN SELECT RAISE(ROLLBACK, 'test rollback'); END
+            """, operations: Self.counting(calls))
+        let before = try stored()
+
+        let result = await database.save(changes: { connection in
+            try Self.insertSeasoning("醤油")(connection)
+            try Self.insertSeasoning("禁止")(connection)
+        }, reload: Self.read)
+
+        print("DB-009-8：保存の結果 = \(result.outcome)")
+        guard case let .notCommitted(.confirmedAfterReopen(stage, _)) = result.outcome else {
+            return XCTFail("⑥で開き直して「確定していない」と判定される: \(result.outcome)")
+        }
+        XCTAssertEqual(stage, .changes)
+        XCTAssertEqual(calls.close, 1, "⑤だけで結論を出さず、⑥で閉じた")
+        XCTAssertEqual(calls.open, 1, "⑥で開き直した")
+        XCTAssertNil(result.writeStopReason)
+        XCTAssertEqual(try stored(), before, "保存先と revision は保存前のまま（1件目の挿入も残らない）")
+        XCTAssertEqual(loaded(result), before)
+    }
+
+    // MARK: - DB-009-9 変更の処理の中のトランザクション操作の拒否
+
+    func testDB009_9_TransactionControlInsideChangesIsDenied() async throws {
+        let calls = Calls()
+        let database = try makeDatabase(operations: Self.counting(calls))
+        let before = try stored()
+
+        for sql in ["BEGIN", "COMMIT", "END", "ROLLBACK", "SAVEPOINT s", "RELEASE s", "ROLLBACK TO s"] {
+            let result = await database.save(changes: { connection in
+                try Self.insertSeasoning("塩")(connection)
+                try connection.execute(sql)
+            }, reload: Self.read)
+
+            XCTAssertEqual(result.outcome, .notCommitted(.rolledBack(stage: .changes, code: SQLITE_AUTH)),
+                           "\(sql)：SQLITE_AUTH で拒まれ、③の失敗として取り消される")
+            XCTAssertNil(result.writeStopReason, sql)
+            XCTAssertEqual(try stored(), before, "\(sql)：保存先と revision は保存前のまま")
+        }
+        XCTAssertEqual(calls.close + calls.open, 0, "⑥には進まない")
+
+        // 保存が終わったあとは拒む仕組みが残らない：読み直しの処理の中でセーブポイントを使え、次の保存が成功する
+        let next = await database.save(changes: Self.insertSeasoning("塩"), reload: { connection -> Snapshot in
+            try connection.execute("SAVEPOINT after_save")
+            try connection.execute("RELEASE after_save")
+            return try Self.read(connection)
+        })
+        XCTAssertEqual(next.outcome, .committed)
+        XCTAssertEqual(loaded(next), Snapshot(seasonings: ["塩"], revision: "1"))
+        XCTAssertNil(next.writeStopReason)
     }
 
     // 次の保存が、変更の処理を呼ばずに拒まれ、停止の状態が変わらないことを確かめる
