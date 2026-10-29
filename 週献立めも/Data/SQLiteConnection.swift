@@ -107,21 +107,27 @@ final class SQLiteConnection {
         return sqlite3_column_text(statement, 0).map { String(cString: $0) } ?? ""
     }
 
-    // 1列目の値をすべて文字列で読む。最後まで読み終えなかった場合（読み取りの途中のエラー）はエラーにする
-    func queryStrings(_ sql: String) throws -> [String] {
-        var statement: OpaquePointer?
-        guard sqlite3_prepare_v2(handle, sql, -1, &statement, nil) == SQLITE_OK else {
-            throw lastError()
-        }
+    // 値を結び付けて1つのSQL文を実行し、変更した行の数を返す。SQL文は使い終わったらその場で終了させる
+    @discardableResult
+    func execute(_ sql: String, binding values: [String]) throws -> Int32 {
+        let statement = try prepare(sql, binding: values)
         defer { sqlite3_finalize(statement) }
-        var values: [String] = []
+        guard sqlite3_step(statement) == SQLITE_DONE else { throw lastError() }
+        return sqlite3_changes(handle)
+    }
+
+    // 1列目の値をすべて文字列で読む。最後まで読み終えなかった場合（読み取りの途中のエラー）はエラーにする
+    func queryStrings(_ sql: String, binding values: [String] = []) throws -> [String] {
+        let statement = try prepare(sql, binding: values)
+        defer { sqlite3_finalize(statement) }
+        var results: [String] = []
         var code = sqlite3_step(statement)
         while code == SQLITE_ROW {
-            values.append(sqlite3_column_text(statement, 0).map { String(cString: $0) } ?? "")
+            results.append(sqlite3_column_text(statement, 0).map { String(cString: $0) } ?? "")
             code = sqlite3_step(statement)
         }
         guard code == SQLITE_DONE else { throw lastError() }
-        return values
+        return results
     }
 
     // sqlite3_close を呼ぶ。SQLITE_OK のときだけ接続を閉じたものとして扱う（sqlite3_close_v2 は使わない）
@@ -131,6 +137,25 @@ final class SQLiteConnection {
         if code == SQLITE_OK { self.handle = nil }
         return code
     }
+
+    // SQL文を準備し、文字列の値を順に結び付ける。失敗したら終了させてからエラーにする
+    private func prepare(_ sql: String, binding values: [String]) throws -> OpaquePointer? {
+        var statement: OpaquePointer?
+        guard sqlite3_prepare_v2(handle, sql, -1, &statement, nil) == SQLITE_OK else {
+            throw lastError()
+        }
+        for (offset, value) in values.enumerated() {
+            guard sqlite3_bind_text(statement, Int32(offset + 1), value, -1, Self.transient) == SQLITE_OK else {
+                let error = lastError()
+                sqlite3_finalize(statement)
+                throw error
+            }
+        }
+        return statement
+    }
+
+    // 結び付けた文字列を SQLite に写させる（SQLITE_TRANSIENT。Swiftに取り込まれないマクロのため値を直接書く）
+    private static let transient = unsafeBitCast(-1, to: sqlite3_destructor_type.self)
 
     private func lastError() -> SQLiteConnectionError {
         .statementFailed(code: sqlite3_extended_errcode(handle), message: String(cString: sqlite3_errmsg(handle)))
