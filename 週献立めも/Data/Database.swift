@@ -2,12 +2,9 @@
 //  Database.swift
 //  週献立めも
 //
-//  データ層の書き込みの窓口（technical-design 4.6「接続の管理」「保存の流れと結果の判定」）
+//  データ層の書き込みの窓口（technical-design 4.6「接続の管理」「保存の流れと結果の判定」「⑦と再試行」）
 //  書き込みに使う接続を1つだけ持ち、actor の中で書き込みを直列化する。
-//  第4段階b-1：保存の流れの①〜⑥と、判定のあとの読み直し、書き込みの停止までを実装する。
-//  ⑦の再試行（書き込みを止めたあとの再開）は第4段階b-2で実装する。それまでは、止めたら再開しない。
-//  ⑥から⑦に進む経路（閉じられない、開き直せない、revision が想定外・読めない）と ROLLBACK の失敗は、
-//  第4段階b-2（DB-009-4・DB-009-5）で確かめるまで未テスト・未検証である。
+//  第4段階b-2：保存の流れの①〜⑦と、判定のあとの読み直し、書き込みの停止と再試行を実装する。
 //
 
 import Foundation
@@ -25,6 +22,7 @@ enum PreconditionFailure: Equatable {
     case writesStopped(WriteStopReason)   // 書き込みを止めている
     case closed                            // 接続が閉じている
     case inTransaction                     // トランザクションの中にいる
+    case statementsOutstanding             // 接続に終了していないSQL文がある
     case revisionUnreadable                // revision を読めない
     case revisionAtLimit                   // revision が64ビット整数の最大値
 }
@@ -50,17 +48,28 @@ enum WriteStopReason: Equatable {
     case reloadFailed        // 保存の結果は判定できたが、読み直せない
 }
 
+// 今回の保存または再試行で、判定や再開ができなかった理由。保存の結果を変えない（technical-design 4.6「⑦と再試行」）
+enum RecoveryFailure: Equatable {
+    case closeFailed                                       // 閉じ直しても閉じられない
+    case reopenFailed                                      // 開けない
+    case schemaInvalid                                     // 開いたあとの構成の確認の失敗
+    case revisionUnreadable                                // revision を読めない
+    case revisionUnexpected(Int64)                         // 保存前とも保存前＋1とも違う
+    case revisionMismatch(expected: Int64, actual: Int64)  // reloadFailed からの再試行で、判定したときのあるべき値と違う
+}
+
 // 判定のあとの読み直しの結果。保存の結果とは別に返す
 enum ReloadResult<Snapshot> {
     case loaded(Snapshot)
     case failed(Error)
-    case notAttempted   // ①で拒んだ場合と、保存の結果が不明な場合は読み直さない
+    case notAttempted   // ①で拒んだ場合、保存の結果が不明な場合、再試行で読み直しまで進めなかった場合は読み直さない
 }
 
 struct SaveResult<Snapshot> {
     let outcome: SaveOutcome
     let reload: ReloadResult<Snapshot>
-    let writeStopReason: WriteStopReason?   // この保存のあと書き込みを止めているなら、その理由
+    let writeStopReason: WriteStopReason?     // この保存（または再試行）のあと書き込みを止めているなら、その理由
+    let recoveryFailure: RecoveryFailure?     // 今回、判定や再開ができなかった理由
 }
 
 // 読み直しの処理がトランザクションを開いたまま終わった
@@ -91,13 +100,36 @@ struct DatabaseOperations {
 
 actor Database {
 
+    // 書き込みを止めている状態と、再試行に必要な情報
+    private enum StopState {
+        case saveResultUnknown(before: Int64, stage: SaveStage, code: Int32?)   // 次の⑥の判定に使う
+        case reloadFailed(outcome: SaveOutcome, expectedRevision: Int64)       // 判定した結果と、revision のあるべき値
+    }
+
+    // ⑥の判定の結果
+    private enum Judgement {
+        case decided(SaveOutcome)                // 確定した／確定していない
+        case undetermined(RecoveryFailure)       // 判定できない（⑦）
+    }
+
+    private enum PreconditionCheck {
+        case reject(PreconditionFailure)
+        case proceed(revision: Int64)
+    }
+
     private let path: String
     private let operations: DatabaseOperations
     private var connection: SQLiteConnection
+    private var stopState: StopState?
 
-    // 書き込みを止めている理由。止めていなければ nil。
-    // 再開の条件と手順は第4段階b-2で実装する（それまでは、止めたら再開しない）
-    private(set) var writeStopReason: WriteStopReason?
+    // 書き込みを止めている理由。止めていなければ nil
+    var writeStopReason: WriteStopReason? {
+        switch stopState {
+        case .saveResultUnknown?: return .saveResultUnknown
+        case .reloadFailed?: return .reloadFailed
+        case nil: return nil
+        }
+    }
 
     // 起動時の開き方（構成の版の判定と初期化を含む。technical-design 4.6「構成の版」）
     init(path: String, operations: DatabaseOperations = .live) throws {
@@ -119,7 +151,8 @@ actor Database {
         let before: Int64
         switch precondition() {
         case let .reject(failure):
-            return SaveResult(outcome: .notCommitted(.rejectedBeforeStart(failure)), reload: .notAttempted, writeStopReason: writeStopReason)
+            return SaveResult(outcome: .notCommitted(.rejectedBeforeStart(failure)), reload: .notAttempted,
+                              writeStopReason: writeStopReason, recoveryFailure: nil)
         case let .proceed(revision):
             before = revision
         }
@@ -129,57 +162,85 @@ actor Database {
             try connection.execute("BEGIN IMMEDIATE")
         } catch {
             guard isInTransaction else {
-                return finish(.notCommitted(.beginFailed(code: Self.code(of: error))), reload: reload)
+                return finish(.decided(.notCommitted(.beginFailed(code: Self.code(of: error)))), before: before, stage: .changes, code: nil, reload: reload)
             }
-            return finish(recover(stage: .changes, error: error, before: before), reload: reload)
+            return finish(recover(stage: .changes, code: Self.code(of: error), before: before), before: before, stage: .changes, code: Self.code(of: error), reload: reload)
         }
 
         // ③ 変更
         do {
             try runChanges(changes)
         } catch {
-            return finish(recover(stage: .changes, error: error, before: before), reload: reload)
+            let code = Self.code(of: error)
+            return finish(recover(stage: .changes, code: code, before: before), before: before, stage: .changes, code: code, reload: reload)
         }
         guard isInTransaction else {
             // changes の中でトランザクションが終わった（SQLite自身が取り消した場合だけが想定される）
-            return finish(closeAndJudge(stage: .changes, code: nil, before: before), reload: reload)
+            return finish(closeAndJudge(stage: .changes, code: nil, before: before), before: before, stage: .changes, code: nil, reload: reload)
         }
         do {
             try connection.execute("UPDATE meta SET value = value + 1 WHERE key = 'revision'")
             guard let handle = connection.handle, sqlite3_changes(handle) == 1 else {
-                return finish(recover(stage: .revision, error: nil, before: before), reload: reload)
+                return finish(recover(stage: .revision, code: nil, before: before), before: before, stage: .revision, code: nil, reload: reload)
             }
         } catch {
-            return finish(recover(stage: .revision, error: error, before: before), reload: reload)
+            let code = Self.code(of: error)
+            return finish(recover(stage: .revision, code: code, before: before), before: before, stage: .revision, code: code, reload: reload)
         }
 
         // ④ 確定
         do {
             try operations.commit(connection)
         } catch {
+            let code = Self.code(of: error)
             guard isInTransaction else {
                 // トランザクションが終わっている：確定したかどうかがはっきりしないため⑥へ
-                return finish(closeAndJudge(stage: .commit, code: Self.code(of: error), before: before), reload: reload)
+                return finish(closeAndJudge(stage: .commit, code: code, before: before), before: before, stage: .commit, code: code, reload: reload)
             }
-            return finish(rollBack(stage: .commit, error: error, before: before), reload: reload)
+            return finish(rollBack(stage: .commit, code: code, before: before), before: before, stage: .commit, code: code, reload: reload)
         }
         guard !isInTransaction else {
             // 確定の処理が成功を返したのにトランザクションが続いている：戻り値を信用せず⑥へ
-            return finish(closeAndJudge(stage: .commit, code: nil, before: before), reload: reload)
+            return finish(closeAndJudge(stage: .commit, code: nil, before: before), before: before, stage: .commit, code: nil, reload: reload)
         }
-        return finish(.committed, reload: reload)
+        return finish(.decided(.committed), before: before, stage: .commit, code: nil, reload: reload)
     }
 
-    private enum PreconditionCheck {
-        case reject(PreconditionFailure)
-        case proceed(revision: Int64)
+    // ⑦の再試行。ユーザーの操作のたびに1回だけ呼ぶ（自動で繰り返さない）。変更の処理は決して呼ばない。
+    // 書き込みを止めていなければ nil を返す（再試行の対象がない）
+    func retry<Snapshot>(reload: (SQLiteConnection) throws -> Snapshot) -> SaveResult<Snapshot>? {
+        switch stopState {
+        case nil:
+            return nil
+        case let .saveResultUnknown(before, stage, code)?:
+            // ⑥を同じ手順と上限でやり直す
+            return finish(closeAndJudge(stage: stage, code: code, before: before), before: before, stage: stage, code: code, reload: reload)
+        case let .reloadFailed(outcome, expected)?:
+            return retryReload(outcome: outcome, expected: expected, reload: reload)
+        }
+    }
+
+    // reloadFailed からの再試行：接続が健全でなければ閉じて開き直し、revision があるべき値と一致することを確かめてから読み直す。
+    // 再開できない場合は reloadFailed のまま止め、判定した保存の結果は変えない
+    private func retryReload<Snapshot>(outcome: SaveOutcome, expected: Int64,
+                                       reload: (SQLiteConnection) throws -> Snapshot) -> SaveResult<Snapshot> {
+        func stillStopped(_ failure: RecoveryFailure?) -> SaveResult<Snapshot> {
+            SaveResult(outcome: outcome, reload: .notAttempted, writeStopReason: writeStopReason, recoveryFailure: failure)
+        }
+        if !isHealthy {
+            if let failure = reconnect() { return stillStopped(failure) }
+        }
+        guard let revision = readRevision() else { return stillStopped(.revisionUnreadable) }
+        guard revision == expected else { return stillStopped(.revisionMismatch(expected: expected, actual: revision)) }
+        return reloadAndResume(outcome: outcome, expected: expected, recoveryFailure: nil, reload: reload)
     }
 
     // ① 書き込まずに拒む理由があれば返す。なければ保存前の revision を返す
     private func precondition() -> PreconditionCheck {
         if let writeStopReason { return .reject(.writesStopped(writeStopReason)) }
-        guard connection.isOpen else { return .reject(.closed) }
+        guard let handle = connection.handle else { return .reject(.closed) }
         if isInTransaction { return .reject(.inTransaction) }
+        if sqlite3_next_stmt(handle, nil) != nil { return .reject(.statementsOutstanding) }
         guard let revision = readRevision() else { return .reject(.revisionUnreadable) }
         return revision < Int64.max ? .proceed(revision: revision) : .reject(.revisionAtLimit)
     }
@@ -199,38 +260,45 @@ actor Database {
     }
 
     // ③の失敗のあと：トランザクションが続いていれば⑤へ。既に終わっていれば、保存されていないとは確定できないため⑥へ
-    private func recover(stage: SaveStage, error: Error?, before: Int64) -> SaveOutcome {
-        guard isInTransaction else {
-            return closeAndJudge(stage: stage, code: error.flatMap(Self.code(of:)), before: before)
-        }
-        return rollBack(stage: stage, error: error, before: before)
+    private func recover(stage: SaveStage, code: Int32?, before: Int64) -> Judgement {
+        guard isInTransaction else { return closeAndJudge(stage: stage, code: code, before: before) }
+        return rollBack(stage: stage, code: code, before: before)
     }
 
     // ⑤ 取り消し。成功してトランザクションの外に戻れたら「確定していない」とする。
     // ROLLBACK が失敗した場合と、トランザクションが続いたままの場合は⑥へ
-    private func rollBack(stage: SaveStage, error: Error?, before: Int64) -> SaveOutcome {
-        let code = error.flatMap(Self.code(of:))
+    private func rollBack(stage: SaveStage, code: Int32?, before: Int64) -> Judgement {
         do {
             try operations.rollback(connection)
         } catch {
             return closeAndJudge(stage: stage, code: code, before: before)
         }
         guard !isInTransaction else { return closeAndJudge(stage: stage, code: code, before: before) }
-        return .notCommitted(.rolledBack(stage: stage, code: code))
+        return .decided(.notCommitted(.rolledBack(stage: stage, code: code)))
     }
 
-    // ⑥ 閉じて判定。閉じられない、開き直せない、revision が想定外・読めない場合は「不明」（⑦）にする
-    private func closeAndJudge(stage: SaveStage, code: Int32?, before: Int64) -> SaveOutcome {
-        guard closeConnection() else { return .unknown }
+    // ⑥ 閉じて判定。開いている接続があれば閉じてから開き直し、revision で判定する
+    private func closeAndJudge(stage: SaveStage, code: Int32?, before: Int64) -> Judgement {
+        if let failure = reconnect() { return .undetermined(failure) }
+        guard let revision = readRevision() else { return .undetermined(.revisionUnreadable) }
+        if revision == before { return .decided(.notCommitted(.confirmedAfterReopen(stage: stage, code: code))) }
+        if revision == before + 1 { return .decided(.committed) }   // before は①で上限未満と確かめている
+        return .undetermined(.revisionUnexpected(revision))
+    }
+
+    // ⑥の1〜4：開いている接続を閉じ（閉じられなければ、古い接続を持ったまま失敗を返す）、作成を許さずに開き直す
+    private func reconnect() -> RecoveryFailure? {
+        if connection.isOpen {
+            guard closeConnection() else { return .closeFailed }
+        }
         do {
             connection = try operations.open(path)
+        } catch is DatabaseSchemaError {
+            return .schemaInvalid
         } catch {
-            return .unknown
+            return .reopenFailed
         }
-        guard let revision = readRevision() else { return .unknown }
-        if revision == before { return .notCommitted(.confirmedAfterReopen(stage: stage, code: code)) }
-        if before < Int64.max, revision == before + 1 { return .committed }
-        return .unknown
+        return nil
     }
 
     // ⑥の1〜3：終了していないSQL文を終了させて閉じる。閉じられなければ、もう一度終了させてから1回だけ閉じ直す。
@@ -254,22 +322,33 @@ actor Database {
         }
     }
 
-    // 判定のあとの処理：判定できた場合は読み直し、失敗したら書き込みを止める。不明な場合は読み直さずに止める
-    private func finish<Snapshot>(_ outcome: SaveOutcome, reload: (SQLiteConnection) throws -> Snapshot) -> SaveResult<Snapshot> {
-        if outcome == .unknown || isInTransaction {
-            writeStopReason = .saveResultUnknown
-            return SaveResult(outcome: .unknown, reload: .notAttempted, writeStopReason: writeStopReason)
+    // 判定のあとの処理：判定できた場合は読み直し、成功したら書き込みを再開し、失敗したら reloadFailed で止める。
+    // 判定できない場合は読み直さずに saveResultUnknown で止める
+    private func finish<Snapshot>(_ judgement: Judgement, before: Int64, stage: SaveStage, code: Int32?,
+                                  reload: (SQLiteConnection) throws -> Snapshot) -> SaveResult<Snapshot> {
+        switch judgement {
+        case let .undetermined(failure):
+            stopState = .saveResultUnknown(before: before, stage: stage, code: code)
+            return SaveResult(outcome: .unknown, reload: .notAttempted, writeStopReason: writeStopReason, recoveryFailure: failure)
+        case let .decided(outcome):
+            let expected = outcome == .committed ? before + 1 : before
+            return reloadAndResume(outcome: outcome, expected: expected, recoveryFailure: nil, reload: reload)
         }
+    }
+
+    private func reloadAndResume<Snapshot>(outcome: SaveOutcome, expected: Int64, recoveryFailure: RecoveryFailure?,
+                                           reload: (SQLiteConnection) throws -> Snapshot) -> SaveResult<Snapshot> {
         let reloadResult: ReloadResult<Snapshot>
         do {
             let snapshot = try reload(connection)
             if isInTransaction { throw ReloadLeftTransactionOpen() }
+            stopState = nil
             reloadResult = .loaded(snapshot)
         } catch {
-            writeStopReason = .reloadFailed
+            stopState = .reloadFailed(outcome: outcome, expectedRevision: expected)
             reloadResult = .failed(error)
         }
-        return SaveResult(outcome: outcome, reload: reloadResult, writeStopReason: writeStopReason)
+        return SaveResult(outcome: outcome, reload: reloadResult, writeStopReason: writeStopReason, recoveryFailure: recoveryFailure)
     }
 
     // revision を読む。1行だけあり、64ビット整数として読める場合だけ値を返す
@@ -277,6 +356,12 @@ actor Database {
         guard let values = try? connection.queryStrings("SELECT value FROM meta WHERE key = 'revision'"),
               values.count == 1 else { return nil }
         return Int64(values[0])
+    }
+
+    // 接続を通常の処理に戻してよいか：開いていて、トランザクションの外にいて、終了していないSQL文がない
+    private var isHealthy: Bool {
+        guard let handle = connection.handle else { return false }
+        return sqlite3_get_autocommit(handle) != 0 && sqlite3_next_stmt(handle, nil) == nil
     }
 
     private var isInTransaction: Bool {
