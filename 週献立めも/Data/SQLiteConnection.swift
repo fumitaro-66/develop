@@ -109,7 +109,7 @@ final class SQLiteConnection {
 
     // 値を結び付けて1つのSQL文を実行し、変更した行の数を返す。SQL文は使い終わったらその場で終了させる
     @discardableResult
-    func execute(_ sql: String, binding values: [String]) throws -> Int32 {
+    func execute(_ sql: String, binding values: [String?]) throws -> Int32 {
         let statement = try prepare(sql, binding: values)
         defer { sqlite3_finalize(statement) }
         guard sqlite3_step(statement) == SQLITE_DONE else { throw lastError() }
@@ -117,7 +117,7 @@ final class SQLiteConnection {
     }
 
     // 1列目の値をすべて文字列で読む。最後まで読み終えなかった場合（読み取りの途中のエラー）はエラーにする
-    func queryStrings(_ sql: String, binding values: [String] = []) throws -> [String] {
+    func queryStrings(_ sql: String, binding values: [String?] = []) throws -> [String] {
         let statement = try prepare(sql, binding: values)
         defer { sqlite3_finalize(statement) }
         var results: [String] = []
@@ -138,14 +138,16 @@ final class SQLiteConnection {
         return code
     }
 
-    // SQL文を準備し、文字列の値を順に結び付ける。失敗したら終了させてからエラーにする
-    private func prepare(_ sql: String, binding values: [String]) throws -> OpaquePointer? {
+    // SQL文を準備し、文字列の値を順に結び付ける（nil は NULL）。失敗したら終了させてからエラーにする
+    private func prepare(_ sql: String, binding values: [String?]) throws -> OpaquePointer? {
         var statement: OpaquePointer?
         guard sqlite3_prepare_v2(handle, sql, -1, &statement, nil) == SQLITE_OK else {
             throw lastError()
         }
         for (offset, value) in values.enumerated() {
-            guard sqlite3_bind_text(statement, Int32(offset + 1), value, -1, Self.transient) == SQLITE_OK else {
+            let index = Int32(offset + 1)
+            let code = value.map { sqlite3_bind_text(statement, index, $0, -1, Self.transient) } ?? sqlite3_bind_null(statement, index)
+            guard code == SQLITE_OK else {
                 let error = lastError()
                 sqlite3_finalize(statement)
                 throw error
