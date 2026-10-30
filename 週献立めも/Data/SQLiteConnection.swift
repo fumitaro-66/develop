@@ -130,6 +130,25 @@ final class SQLiteConnection {
         return results
     }
 
+    // すべての行の、すべての列を読む。NULL は nil、それ以外の値は列の型によらず文字列にする（sqlite3_column_text の変換）。
+    // 最後まで読み終えなかった場合（読み取りの途中のエラー）はエラーにする
+    func queryRows(_ sql: String, binding values: [String?] = []) throws -> [[String?]] {
+        let statement = try prepare(sql, binding: values)
+        defer { sqlite3_finalize(statement) }
+        let columnCount = sqlite3_column_count(statement)
+        var rows: [[String?]] = []
+        var code = sqlite3_step(statement)
+        while code == SQLITE_ROW {
+            rows.append((0..<columnCount).map { column in
+                guard sqlite3_column_type(statement, column) != SQLITE_NULL else { return nil }
+                return sqlite3_column_text(statement, column).map { String(cString: $0) } ?? ""
+            })
+            code = sqlite3_step(statement)
+        }
+        guard code == SQLITE_DONE else { throw lastError() }
+        return rows
+    }
+
     // sqlite3_close を呼ぶ。SQLITE_OK のときだけ接続を閉じたものとして扱う（sqlite3_close_v2 は使わない）
     func close() -> Int32 {
         guard let handle else { return SQLITE_OK }
