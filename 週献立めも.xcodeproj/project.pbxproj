@@ -9,6 +9,7 @@
 /* Begin PBXBuildFile section */
 		32BE1528308F3EDA0040EA0A /* WeeklyMenuApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 32BE1527308F3EDA0040EA0A /* WeeklyMenuApp.swift */; };
 		32BE15A8308F3EE00040EA0A /* NumericQuantity.swift in Sources */ = {isa = PBXBuildFile; fileRef = 32BE15A7308F3EE00040EA0A /* NumericQuantity.swift */; };
+		32BE15D8308F3EE00040EA0A /* RecipeInputValidation.swift in Sources */ = {isa = PBXBuildFile; fileRef = 32BE15D7308F3EE00040EA0A /* RecipeInputValidation.swift */; };
 		32BE15BF308F3EE00040EA0A /* SQLiteConnection.swift in Sources */ = {isa = PBXBuildFile; fileRef = 32BE15BE308F3EE00040EA0A /* SQLiteConnection.swift */; };
 		32BE15C4308F3EE00040EA0A /* DatabaseSchema.swift in Sources */ = {isa = PBXBuildFile; fileRef = 32BE15C3308F3EE00040EA0A /* DatabaseSchema.swift */; };
 		32BE15C8308F3EE00040EA0A /* Database.swift in Sources */ = {isa = PBXBuildFile; fileRef = 32BE15C7308F3EE00040EA0A /* Database.swift */; };
@@ -29,6 +30,7 @@
 		32BE15A4308F3EE00040EA0A /* D007AutosaveTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 32BE15A3308F3EE00040EA0A /* D007AutosaveTests.swift */; };
 		32BE15A6308F3EE00040EA0A /* D008TransactionTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 32BE15A5308F3EE00040EA0A /* D008TransactionTests.swift */; };
 		32BE15AA308F3EE00040EA0A /* NumericQuantityTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 32BE15A9308F3EE00040EA0A /* NumericQuantityTests.swift */; };
+		32BE15DA308F3EE00040EA0A /* RecipeInputValidationTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 32BE15D9308F3EE00040EA0A /* RecipeInputValidationTests.swift */; };
 		32BE15AD308F3EE00040EA0A /* D004RollbackTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 32BE15AC308F3EE00040EA0A /* D004RollbackTests.swift */; };
 		32BE15AF308F3EE00040EA0A /* D005UniqueAttributeTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 32BE15AE308F3EE00040EA0A /* D005UniqueAttributeTests.swift */; };
 		32BE15B1308F3EE00040EA0A /* D011WorkContextTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 32BE15B0308F3EE00040EA0A /* D011WorkContextTests.swift */; };
@@ -64,6 +66,7 @@
 		32BE1527308F3EDA0040EA0A /* WeeklyMenuApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "WeeklyMenuApp.swift"; sourceTree = "<group>"; };
 		32BE1529308F3EDA0040EA0A /* ContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentView.swift; sourceTree = "<group>"; };
 		32BE15A7308F3EE00040EA0A /* NumericQuantity.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NumericQuantity.swift; sourceTree = "<group>"; };
+		32BE15D7308F3EE00040EA0A /* RecipeInputValidation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RecipeInputValidation.swift; sourceTree = "<group>"; };
 		32BE15BE308F3EE00040EA0A /* SQLiteConnection.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SQLiteConnection.swift; sourceTree = "<group>"; };
 		32BE15C3308F3EE00040EA0A /* DatabaseSchema.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DatabaseSchema.swift; sourceTree = "<group>"; };
 		32BE15C7308F3EE00040EA0A /* Database.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Database.swift; sourceTree = "<group>"; };
@@ -84,6 +87,7 @@
 		32BE15A3308F3EE00040EA0A /* D007AutosaveTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = D007AutosaveTests.swift; sourceTree = "<group>"; };
 		32BE15A5308F3EE00040EA0A /* D008TransactionTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = D008TransactionTests.swift; sourceTree = "<group>"; };
 		32BE15A9308F3EE00040EA0A /* NumericQuantityTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NumericQuantityTests.swift; sourceTree = "<group>"; };
+		32BE15D9308F3EE00040EA0A /* RecipeInputValidationTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RecipeInputValidationTests.swift; sourceTree = "<group>"; };
 		32BE15AC308F3EE00040EA0A /* D004RollbackTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = D004RollbackTests.swift; sourceTree = "<group>"; };
 		32BE15AE308F3EE00040EA0A /* D005UniqueAttributeTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = D005UniqueAttributeTests.swift; sourceTree = "<group>"; };
 		32BE15B0308F3EE00040EA0A /* D011WorkContextTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = D011WorkContextTests.swift; sourceTree = "<group>"; };
@@ -172,6 +176,7 @@
 			isa = PBXGroup;
 			children = (
 				32BE15A7308F3EE00040EA0A /* NumericQuantity.swift */,
+				32BE15D7308F3EE00040EA0A /* RecipeInputValidation.swift */,
 			);
 			path = Domain;
 			sourceTree = "<group>";
@@ -192,6 +197,7 @@
 				32BE15A3308F3EE00040EA0A /* D007AutosaveTests.swift */,
 				32BE15A5308F3EE00040EA0A /* D008TransactionTests.swift */,
 				32BE15A9308F3EE00040EA0A /* NumericQuantityTests.swift */,
+				32BE15D9308F3EE00040EA0A /* RecipeInputValidationTests.swift */,
 				32BE15C1308F3EE00040EA0A /* DatabaseSetupTests.swift */,
 				32BE15C5308F3EE00040EA0A /* DatabaseConstraintTests.swift */,
 				32BE15C9308F3EE00040EA0A /* DatabaseSaveTests.swift */,
@@ -354,6 +360,7 @@
 				32BE152A308F3EDA0040EA0A /* ContentView.swift in Sources */,
 				32BE1528308F3EDA0040EA0A /* WeeklyMenuApp.swift in Sources */,
 				32BE15A8308F3EE00040EA0A /* NumericQuantity.swift in Sources */,
+				32BE15D8308F3EE00040EA0A /* RecipeInputValidation.swift in Sources */,
 				32BE15BF308F3EE00040EA0A /* SQLiteConnection.swift in Sources */,
 				32BE15C4308F3EE00040EA0A /* DatabaseSchema.swift in Sources */,
 				32BE15C8308F3EE00040EA0A /* Database.swift in Sources */,
@@ -371,6 +378,7 @@
 				32BE15A4308F3EE00040EA0A /* D007AutosaveTests.swift in Sources */,
 				32BE15A6308F3EE00040EA0A /* D008TransactionTests.swift in Sources */,
 				32BE15AA308F3EE00040EA0A /* NumericQuantityTests.swift in Sources */,
+				32BE15DA308F3EE00040EA0A /* RecipeInputValidationTests.swift in Sources */,
 				32BE15C2308F3EE00040EA0A /* DatabaseSetupTests.swift in Sources */,
 				32BE15C6308F3EE00040EA0A /* DatabaseConstraintTests.swift in Sources */,
 				32BE15CA308F3EE00040EA0A /* DatabaseSaveTests.swift in Sources */,
