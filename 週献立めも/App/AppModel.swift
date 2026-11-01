@@ -59,7 +59,8 @@ final class AppModel {
     // 起動に成功したときだけ持つ。失敗したときは途中まで開いたものも手放す
     @ObservationIgnored private(set) var database: Database?
 
-    @ObservationIgnored private let mode: LaunchMode
+    // 起動の種類。プロセスの起動時に一度だけ決めた値で、変わらない。画面はこれだけを見て、起動の引数や環境変数を直接読まない
+    let launchMode: LaunchMode
     @ObservationIgnored private let chooseLocation: () throws -> DatabaseLocation.Choice
     @ObservationIgnored private let openDatabase: (String) throws -> Database
     // 選んだ保存先。再試行で使い直す（保存先を選べなかった場合だけ、再試行でもう一度選ぶ）
@@ -70,7 +71,7 @@ final class AppModel {
     init(mode: LaunchMode,
          chooseLocation: @escaping () throws -> DatabaseLocation.Choice = DatabaseLocation.current,
          openDatabase: @escaping (String) throws -> Database = { try Database(path: $0) }) {
-        self.mode = mode
+        self.launchMode = mode
         self.chooseLocation = chooseLocation
         self.openDatabase = openDatabase
     }
@@ -80,7 +81,7 @@ final class AppModel {
     func launch() async {
         guard !hasStartedLaunch else { return }
         hasStartedLaunch = true
-        guard mode != .unitTestHost else { return }
+        guard launchMode != .unitTestHost else { return }
         await run()
     }
 

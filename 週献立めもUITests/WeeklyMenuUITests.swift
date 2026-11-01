@@ -2,40 +2,56 @@
 //  WeeklyMenuUITests.swift
 //  週献立めも
 //
-//  Created by 酒井郁海也 on 2026/10/26.
+//  UI-001・UI-010（第3段階aは0件の場合だけ）のUIテスト（test-design 第3段階aの共通事項）
+//
+//  アプリは必ずUIテスト用の起動の引数を付けて起動する。アプリはアプリの一時ディレクトリの中の、起動のたびに新しいUIテスト用のデータベースを使うため、
+//  起動のたびにレシピは0件になり、本来の Application Support のデータには触れない。
+//  UIテストの実行ファイルからはアプリの保存領域を見られないため、保存先の確認は L-008 (b) で別に行う。
 //
 
 import XCTest
 
 final class WeeklyMenuUITests: XCTestCase {
 
+    private static let uiTestArgument = "-WeeklyMenuUITestDatabase"
+    private static let emptyGuidance = "レシピがまだありません。右上の「レシピ」からレシピの一覧を開いてください。"
+
     override func setUpWithError() throws {
-        // Put setup code here. This method is called before the invocation of each test method in the class.
-
-        // In UI tests it is usually best to stop immediately when a failure occurs.
         continueAfterFailure = false
-
-        // In UI tests it’s important to set the initial state - such as interface orientation - required for your tests before they run. The setUp method is a good place to do this.
     }
 
-    override func tearDownWithError() throws {
-        // Put teardown code here. This method is called after the invocation of each test method in the class.
-    }
-
-    func testExample() throws {
-        // UI tests must launch the application that they test.
+    private func launchApp() -> XCUIApplication {
         let app = XCUIApplication()
+        app.launchArguments = [Self.uiTestArgument]
         app.launch()
-
-        // Use XCTAssert and related functions to verify your tests produce the correct results.
+        return app
     }
 
-    func testLaunchPerformance() throws {
-        if #available(macOS 10.15, iOS 13.0, tvOS 13.0, watchOS 7.0, *) {
-            // This measures how long it takes to launch your application.
-            measure(metrics: [XCTApplicationLaunchMetric()]) {
-                XCUIApplication().launch()
-            }
-        }
+    // UI-001：レシピ0件で起動すると、最小のS-01に案内とレシピのボタンが表示される
+    func testUI001_EmptyStateGuidanceOnWeeklyMenu() throws {
+        let app = launchApp()
+
+        XCTAssertTrue(app.navigationBars["週間献立"].waitForExistence(timeout: 10), "S-01が表示される")
+        XCTAssertTrue(app.staticTexts[Self.emptyGuidance].exists, "0件の案内が表示される")
+        XCTAssertTrue(app.navigationBars["週間献立"].buttons["レシピ"].exists, "レシピのボタンが表示される")
+    }
+
+    // UI-010（第3段階aの0件の部分）：S-01のレシピのボタンからS-02を開くと0件の案内が表示され、追加ボタンは表示されない。戻る操作でS-01へ戻る
+    func testUI010_EmptyRecipeListAndBack() throws {
+        let app = launchApp()
+        XCTAssertTrue(app.navigationBars["週間献立"].waitForExistence(timeout: 10))
+
+        app.navigationBars["週間献立"].buttons["レシピ"].tap()
+
+        let recipeList = app.navigationBars["レシピ"]
+        XCTAssertTrue(recipeList.waitForExistence(timeout: 5), "S-02が表示される")
+        XCTAssertTrue(app.staticTexts["レシピがまだありません。"].exists, "0件の案内が表示される")
+        XCTAssertFalse(recipeList.buttons["追加"].exists, "第3段階aでは追加ボタンを表示しない")
+        XCTAssertEqual(app.cells.count, 0, "レシピの行がない")
+
+        recipeList.buttons["週間献立"].tap()
+
+        XCTAssertTrue(app.navigationBars["週間献立"].waitForExistence(timeout: 5), "戻る操作でS-01へ戻る")
+        XCTAssertTrue(app.staticTexts[Self.emptyGuidance].exists)
     }
 }

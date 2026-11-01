@@ -19,6 +19,8 @@ final class WeeklyMenuUITestsLaunchTests: XCTestCase {
 
     func testLaunch() throws {
         let app = XCUIApplication()
+        // UIテストは必ずUIテスト用の起動の引数を付けて起動する（本来の Application Support のデータに触れない。test-design 第3段階aの共通事項）
+        app.launchArguments = ["-WeeklyMenuUITestDatabase"]
         app.launch()
 
         // Insert steps here to perform after app launch but before taking a screenshot,
