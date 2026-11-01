@@ -41,6 +41,14 @@ enum DatabaseLocation {
         return choice(directory: applicationSupport.appendingPathComponent(folderName, isDirectory: true), isUITest: false)
     }
 
+    // 本物の場所を渡す薄い関数。起動の引数と、Application Support の場所（作らずに取得する）と、アプリの一時ディレクトリを choose に渡すだけ
+    static func current() throws -> Choice {
+        let applicationSupport = try FileManager.default.url(for: .applicationSupportDirectory, in: .userDomainMask,
+                                                             appropriateFor: nil, create: false)
+        return try choose(arguments: ProcessInfo.processInfo.arguments, applicationSupport: applicationSupport,
+                          temporary: FileManager.default.temporaryDirectory)
+    }
+
     // 名前が「run-」と UUID().uuidString の形式の UUID を合わせたものと完全に一致するか（小文字の UUID などは一致しない）
     static func isRunFolderName(_ name: String) -> Bool {
         guard name.hasPrefix(runFolderPrefix),
