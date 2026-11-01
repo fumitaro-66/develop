@@ -5,6 +5,7 @@
 //  データ層の書き込みの窓口（technical-design 4.6「接続の管理」「保存の流れと結果の判定」「⑦と再試行」）
 //  書き込みに使う接続を1つだけ持ち、actor の中で書き込みを直列化する。
 //  第4段階b-2：保存の流れの①〜⑦と、判定のあとの読み直し、書き込みの停止と再試行を実装する。
+//  第3段階a：保存を伴わない読み込みの入り口と、読み込みの後片付けに失敗したときの使えない状態を加える（technical-design 4.6「読み込みの入り口」）。
 //
 
 import Foundation
@@ -19,6 +20,7 @@ enum SaveStage: Equatable {
 
 // ①で、書き込まずに拒んだ理由
 enum PreconditionFailure: Equatable {
+    case databaseUnusable                  // 使えない状態（読み込みの後片付けに失敗した。新しい Database を作って開き直す）
     case writesStopped(WriteStopReason)   // 書き込みを止めている
     case closed                            // 接続が閉じている
     case inTransaction                     // トランザクションの中にいる
@@ -75,6 +77,20 @@ struct SaveResult<Snapshot> {
 // 読み直しの処理がトランザクションを開いたまま終わった
 struct ReloadLeftTransactionOpen: Error {}
 
+// 読み込みの入り口の失敗（technical-design 4.6「読み込みの入り口」）。読み込みの処理そのもののエラーは、そのまま投げ直す
+enum DatabaseReadError: Error, Equatable {
+    case databaseUnusable                     // 使えない状態（新しい Database を作って開き直す）
+    case writesStopped(WriteStopReason)       // 書き込みを止めている（先に retry で復旧する）
+    case closed
+    case inTransaction
+    case statementsOutstanding
+    case authorizerNotSet(code: Int32)        // 拒む仕組みを設定できなかった（読み込みの処理を呼ばない）
+    case authorizerNotRemoved(code: Int32)    // 拒む仕組みを外せなかった（使えない状態にする）
+    case closedDuringRead                     // 読み込みの処理の中で接続が閉じられた（使えない状態にする）
+    case leftTransactionOpen                  // 読み込みのあともトランザクションの中にいた（使えない状態にする）
+    case leftStatementsOutstanding            // 終了していないSQL文が残っていた（終了させた。確かめられなければ使えない状態にする）
+}
+
 // 差し替えられる操作（テスト専用の失敗の注入。technical-design 4.6「失敗の注入の契約」）。
 // 既定値は本物の処理で、通常の動作では差し替えない。差し替えた操作も本物のSQLiteを呼び、返す結果に合う実際の状態を作る。
 // Database は戻り値を信用せず、操作のあとに実際の状態（autocommit、接続が開いているか）を読んで判断する
@@ -94,6 +110,8 @@ struct DatabaseOperations {
         }
         return connection
     }
+    // 読み込みの入り口の拒む仕組みを外す。SQLITE_OK 以外を返すときは、本物の解除を行わず、拒む仕組みを実際に残す
+    var removeReadAuthorizer: (OpaquePointer) -> Int32 = { sqlite3_set_authorizer($0, nil, nil) }
 
     static let live = DatabaseOperations()
 }
@@ -121,6 +139,8 @@ actor Database {
     private let operations: DatabaseOperations
     private var connection: SQLiteConnection
     private var stopState: StopState?
+    // 使えない状態（読み込みの後片付けに失敗した）。retry では解除しない。⑦の停止の状態とは別
+    private(set) var isUnusable = false
 
     // 書き込みを止めている理由。止めていなければ nil
     var writeStopReason: WriteStopReason? {
@@ -220,6 +240,54 @@ actor Database {
         }
     }
 
+    // 保存を伴わない読み込み。読み込みの処理の実行中は、読み込み（SELECT・READ・FUNCTION）以外の操作をすべて拒む。
+    // 後片付けの結果を保持してから、最後に戻り値を決める（technical-design 4.6「読み込みの入り口」の優先の順）：
+    //   拒む仕組みを外せない → トランザクションが残った → SQL文が残った → 読み込みの処理のエラー → 結果
+    func read<T>(_ body: (SQLiteConnection) throws -> T) throws -> T {
+        if isUnusable { throw DatabaseReadError.databaseUnusable }
+        if let writeStopReason { throw DatabaseReadError.writesStopped(writeStopReason) }
+        guard let handle = connection.handle else { throw DatabaseReadError.closed }
+        if isInTransaction { throw DatabaseReadError.inTransaction }
+        if sqlite3_next_stmt(handle, nil) != nil { throw DatabaseReadError.statementsOutstanding }
+
+        let setCode = sqlite3_set_authorizer(handle, { _, action, _, _, _, _ in
+            action == SQLITE_SELECT || action == SQLITE_READ || action == SQLITE_FUNCTION ? SQLITE_OK : SQLITE_DENY
+        }, nil)
+        guard setCode == SQLITE_OK else { throw DatabaseReadError.authorizerNotSet(code: setCode) }
+
+        let result = Result { try body(connection) }
+
+        // 読み込みの処理の中で接続が閉じられた場合は、古いハンドルに触れずに使えない状態にする
+        guard connection.handle == handle else {
+            markUnusable()
+            throw DatabaseReadError.closedDuringRead
+        }
+        let removeCode = operations.removeReadAuthorizer(handle)
+        guard removeCode == SQLITE_OK else {
+            markUnusable()
+            throw DatabaseReadError.authorizerNotRemoved(code: removeCode)
+        }
+        guard sqlite3_get_autocommit(handle) != 0 else {
+            markUnusable()
+            throw DatabaseReadError.leftTransactionOpen
+        }
+        if sqlite3_next_stmt(handle, nil) != nil {
+            // 残ったSQL文を終了させ、解放されたこととトランザクションの外にいることを確かめる。確かめられなければ使えない状態にする
+            finalizeStatements()
+            if connection.handle != handle || sqlite3_next_stmt(handle, nil) != nil || sqlite3_get_autocommit(handle) == 0 {
+                markUnusable()
+            }
+            throw DatabaseReadError.leftStatementsOutstanding
+        }
+        return try result.get()
+    }
+
+    // 使えない状態にする。接続を閉じることを試み（閉じられれば拒む仕組みも接続とともになくなる）、閉じられなくても使えない状態のままにする
+    private func markUnusable() {
+        isUnusable = true
+        if connection.isOpen { _ = closeConnection() }
+    }
+
     // reloadFailed からの再試行：接続が健全でなければ閉じて開き直し、revision があるべき値と一致することを確かめてから読み直す。
     // 再開できない場合は reloadFailed のまま止め、判定した保存の結果は変えない
     private func retryReload<Snapshot>(outcome: SaveOutcome, expected: Int64,
@@ -237,6 +305,7 @@ actor Database {
 
     // ① 書き込まずに拒む理由があれば返す。なければ保存前の revision を返す
     private func precondition() -> PreconditionCheck {
+        if isUnusable { return .reject(.databaseUnusable) }
         if let writeStopReason { return .reject(.writesStopped(writeStopReason)) }
         guard let handle = connection.handle else { return .reject(.closed) }
         if isInTransaction { return .reject(.inTransaction) }
