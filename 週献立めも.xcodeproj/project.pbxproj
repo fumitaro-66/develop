@@ -51,6 +51,14 @@
 		32BE15BD308F3EE00040EA0A /* D016ConnectionRecoveryTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 32BE15BC308F3EE00040EA0A /* D016ConnectionRecoveryTests.swift */; };
 		32BE1544308F3EE00040EA0A /* WeeklyMenuUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 32BE1543308F3EE00040EA0A /* WeeklyMenuUITests.swift */; };
 		32BE1546308F3EE00040EA0A /* WeeklyMenuUITestsLaunchTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 32BE1545308F3EE00040EA0A /* WeeklyMenuUITestsLaunchTests.swift */; };
+		190E80D182A62ABA65917CF4 /* AppData.swift in Sources */ = {isa = PBXBuildFile; fileRef = C66F8B911CD41722EDC06AB4 /* AppData.swift */; };
+		318062950B52C9BF6B7466F0 /* AppModel+Saving.swift in Sources */ = {isa = PBXBuildFile; fileRef = 62C0F14EDD355980D50FB99B /* AppModel+Saving.swift */; };
+		B6312DC332DCC0F8736A5D4C /* AppModel+Recalculation.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9D5C7691BA83391093000A60 /* AppModel+Recalculation.swift */; };
+		97677CD455E3544E37422B55 /* SaveMessages.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5F0DBE7C5A6EEB01F37913A9 /* SaveMessages.swift */; };
+		BF274A9D4D43A0F9F611892F /* RecipeEditForm.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2102DF0381E25D3DD6B9860D /* RecipeEditForm.swift */; };
+		191EB202269E6D427ED3AC59 /* RecipeEditView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D4B247EBC305E6AE59CCE646 /* RecipeEditView.swift */; };
+		1C661EDCF1AEBF94B80B80C0 /* AppTestSupport.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9B5ECFE84B9ACB1AA9F8C42E /* AppTestSupport.swift */; };
+		C33D16E5010EC70A689E0230 /* RecipeEditingTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 764B12672E56FF5D44EBA51C /* RecipeEditingTests.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -118,6 +126,14 @@
 		32BE153F308F3EE00040EA0A /* 週献立めもUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = "週献立めもUITests.xctest"; sourceTree = BUILT_PRODUCTS_DIR; };
 		32BE1543308F3EE00040EA0A /* WeeklyMenuUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "WeeklyMenuUITests.swift"; sourceTree = "<group>"; };
 		32BE1545308F3EE00040EA0A /* WeeklyMenuUITestsLaunchTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "WeeklyMenuUITestsLaunchTests.swift"; sourceTree = "<group>"; };
+		C66F8B911CD41722EDC06AB4 /* AppData.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppData.swift; sourceTree = "<group>"; };
+		62C0F14EDD355980D50FB99B /* AppModel+Saving.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "AppModel+Saving.swift"; sourceTree = "<group>"; };
+		9D5C7691BA83391093000A60 /* AppModel+Recalculation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "AppModel+Recalculation.swift"; sourceTree = "<group>"; };
+		5F0DBE7C5A6EEB01F37913A9 /* SaveMessages.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SaveMessages.swift; sourceTree = "<group>"; };
+		2102DF0381E25D3DD6B9860D /* RecipeEditForm.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RecipeEditForm.swift; sourceTree = "<group>"; };
+		D4B247EBC305E6AE59CCE646 /* RecipeEditView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RecipeEditView.swift; sourceTree = "<group>"; };
+		9B5ECFE84B9ACB1AA9F8C42E /* AppTestSupport.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppTestSupport.swift; sourceTree = "<group>"; };
+		764B12672E56FF5D44EBA51C /* RecipeEditingTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RecipeEditingTests.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -182,6 +198,7 @@
 		32BE15C0308F3EE00040EA0A /* Data */ = {
 			isa = PBXGroup;
 			children = (
+				C66F8B911CD41722EDC06AB4 /* AppData.swift */,
 				32BE15BE308F3EE00040EA0A /* SQLiteConnection.swift */,
 				32BE15C3308F3EE00040EA0A /* DatabaseSchema.swift */,
 				32BE15C7308F3EE00040EA0A /* Database.swift */,
@@ -194,6 +211,9 @@
 		32BE15E6308F3EE00040EA0A /* Screens */ = {
 			isa = PBXGroup;
 			children = (
+				D4B247EBC305E6AE59CCE646 /* RecipeEditView.swift */,
+				2102DF0381E25D3DD6B9860D /* RecipeEditForm.swift */,
+				5F0DBE7C5A6EEB01F37913A9 /* SaveMessages.swift */,
 				32BE15E7308F3EE00040EA0A /* RootView.swift */,
 				32BE15E9308F3EE00040EA0A /* WeeklyMenuView.swift */,
 				32BE15EB308F3EE00040EA0A /* RecipeListView.swift */,
@@ -205,6 +225,8 @@
 		32BE15DD308F3EE00040EA0A /* App */ = {
 			isa = PBXGroup;
 			children = (
+				9D5C7691BA83391093000A60 /* AppModel+Recalculation.swift */,
+				62C0F14EDD355980D50FB99B /* AppModel+Saving.swift */,
 				32BE15DE308F3EE00040EA0A /* DatabaseLocation.swift */,
 				32BE15E2308F3EE00040EA0A /* AppModel.swift */,
 			);
@@ -231,6 +253,8 @@
 		32BE1538308F3EE00040EA0A /* 週献立めもTests */ = {
 			isa = PBXGroup;
 			children = (
+				764B12672E56FF5D44EBA51C /* RecipeEditingTests.swift */,
+				9B5ECFE84B9ACB1AA9F8C42E /* AppTestSupport.swift */,
 				32BE1539308F3EE00040EA0A /* WeeklyMenuTests.swift */,
 				32BE15A1308F3EE00040EA0A /* D006StorageFormatTests.swift */,
 				32BE15A3308F3EE00040EA0A /* D007AutosaveTests.swift */,
@@ -400,6 +424,12 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				191EB202269E6D427ED3AC59 /* RecipeEditView.swift in Sources */,
+				BF274A9D4D43A0F9F611892F /* RecipeEditForm.swift in Sources */,
+				97677CD455E3544E37422B55 /* SaveMessages.swift in Sources */,
+				B6312DC332DCC0F8736A5D4C /* AppModel+Recalculation.swift in Sources */,
+				318062950B52C9BF6B7466F0 /* AppModel+Saving.swift in Sources */,
+				190E80D182A62ABA65917CF4 /* AppData.swift in Sources */,
 				32BE15E8308F3EE00040EA0A /* RootView.swift in Sources */,
 				32BE15EA308F3EE00040EA0A /* WeeklyMenuView.swift in Sources */,
 				32BE15EC308F3EE00040EA0A /* RecipeListView.swift in Sources */,
@@ -421,6 +451,8 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				C33D16E5010EC70A689E0230 /* RecipeEditingTests.swift in Sources */,
+				1C661EDCF1AEBF94B80B80C0 /* AppTestSupport.swift in Sources */,
 				32BE153A308F3EE00040EA0A /* WeeklyMenuTests.swift in Sources */,
 				32BE15A2308F3EE00040EA0A /* D006StorageFormatTests.swift in Sources */,
 				32BE15A4308F3EE00040EA0A /* D007AutosaveTests.swift in Sources */,

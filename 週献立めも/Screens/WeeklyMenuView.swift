@@ -9,13 +9,12 @@
 import SwiftUI
 
 struct WeeklyMenuView: View {
-    // 起動時に読み込んだレシピ。画面の移動では読み直さない
-    let recipes: [RecipeRecord]
+    let model: AppModel
 
     var body: some View {
         NavigationStack {
             Group {
-                if recipes.isEmpty {
+                if model.recipes.isEmpty {
                     Text("レシピがまだありません。右上の「レシピ」からレシピの一覧を開いてください。")
                         .font(.body)
                         .foregroundStyle(.secondary)
@@ -31,7 +30,7 @@ struct WeeklyMenuView: View {
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
                     NavigationLink("レシピ") {
-                        RecipeListView(recipes: recipes)
+                        RecipeListView(model: model, mode: .manage)
                     }
                 }
             }

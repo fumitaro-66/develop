@@ -23,7 +23,14 @@ struct RootView: View {
                     Task { await model.retry() }
                 }
             case .loaded:
-                WeeklyMenuView(recipes: model.recipes)
+                WeeklyMenuView(model: model)
+                    .safeAreaInset(edge: .top) {
+                        if let reason = model.writeStopReason {
+                            WriteStopBanner(reason: reason) {
+                                Task { await model.retryStoppedWrites() }
+                            }
+                        }
+                    }
             }
         }
     }
@@ -39,5 +46,26 @@ private struct LoadingView: View {
                 .foregroundStyle(.secondary)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+}
+
+// 書き込みを止めているときの表示（technical-design 4.6 ⑦）。再試行はユーザーの操作で1回ずつ行う
+private struct WriteStopBanner: View {
+    let reason: WriteStopReason
+    let retry: () -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Label(reason == .saveResultUnknown ? "保存状態を確認できません" : "保存したデータを読み直せません",
+                  systemImage: "exclamationmark.triangle.fill")
+                .font(.headline)
+            Text("確認できるまで、変更の保存を止めています。「再試行」で確認してください。解決しない場合は、アプリを終了して起動し直すか、設定のバックアップから復元してください。")
+                .font(.footnote)
+            Button("再試行", action: retry)
+                .buttonStyle(.borderedProminent)
+        }
+        .padding()
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(.orange.opacity(0.2))
     }
 }

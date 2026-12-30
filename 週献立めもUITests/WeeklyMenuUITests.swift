@@ -46,7 +46,7 @@ final class WeeklyMenuUITests: XCTestCase {
         let recipeList = app.navigationBars["レシピ"]
         XCTAssertTrue(recipeList.waitForExistence(timeout: 5), "S-02が表示される")
         XCTAssertTrue(app.staticTexts["レシピがまだありません。"].exists, "0件の案内が表示される")
-        XCTAssertFalse(recipeList.buttons["追加"].exists, "第3段階aでは追加ボタンを表示しない")
+        XCTAssertTrue(recipeList.buttons["追加"].exists, "追加ボタンを表示する（第3段階b）")
         XCTAssertEqual(app.cells.count, 0, "レシピの行がない")
 
         recipeList.buttons["週間献立"].tap()

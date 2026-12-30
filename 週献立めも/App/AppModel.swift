@@ -3,8 +3,8 @@
 //  週献立めも
 //
 //  起動の種類と起動の処理（technical-design 4.6「データベースのファイルの場所と起動」の「起動の処理」、「画面の状態」）
-//  第3段階a：保存先を選ぶ → フォルダの準備 → Database を開く → 読み込みの入り口でレシピを読む → 並べ替え、の順に起動する。
-//  この段階では WeeklyMenuApp から呼ばない（未接続）。
+//  保存先を選ぶ → フォルダの準備 → Database を開く → 読み込みの入り口で全データを読む → 並べ替え、の順に起動する。
+//  保存の操作は AppModel+Saving.swift にまとめる。
 //
 
 import Foundation
@@ -56,6 +56,12 @@ final class AppModel {
     private(set) var state: State = .launching
     // state が loaded のときだけ意味を持つ
     private(set) var recipes: [RecipeRecord] = []
+    // 保存先の全データ。起動時の読み込みと、保存のあとの読み直しの結果からだけ作り直す（state が loaded のときだけ意味を持つ）
+    private(set) var data = AppData()
+    // 書き込みを止めている理由（technical-design 4.6 ⑦）。止めていなければ nil
+    var writeStopReason: WriteStopReason?
+    // 直前の再計算が失敗したか（画面の表示用。再計算が必要な状態そのものは needs_recalculation として保存されている）
+    var lastRecalculationFailed = false
     // 起動に成功したときだけ持つ。失敗したときは途中まで開いたものも手放す
     @ObservationIgnored private(set) var database: Database?
 
@@ -70,7 +76,7 @@ final class AppModel {
     // chooseLocation・openDatabase はテスト専用の差し替えの口。既定値は本物の処理で、通常の動作では差し替えない
     init(mode: LaunchMode,
          chooseLocation: @escaping () throws -> DatabaseLocation.Choice = DatabaseLocation.current,
-         openDatabase: @escaping (String) throws -> Database = { try Database(path: $0) }) {
+         openDatabase: @escaping (String) throws -> Database = { try Database(path: $0, seedInitialData: true) }) {
         self.launchMode = mode
         self.chooseLocation = chooseLocation
         self.openDatabase = openDatabase
@@ -97,9 +103,16 @@ final class AppModel {
         recipes.sorted { ($0.name, $0.id) < ($1.name, $1.id) }
     }
 
+    // 読み込んだデータから画面の状態を作り直す
+    func apply(_ loaded: AppData) {
+        data = loaded
+        recipes = Self.sorted(loaded.recipes)
+    }
+
     private func run() async {
         database = nil
         recipes = []
+        data = AppData()
         let choice: DatabaseLocation.Choice
         do {
             choice = try self.choice ?? chooseLocation()
@@ -119,9 +132,9 @@ final class AppModel {
             return fail(.open, error)
         }
         do {
-            let loaded = try await opened.read(RecipeStore.loadRecipes)
+            let loaded = try await opened.read(AppDataStore.load)
             database = opened
-            recipes = Self.sorted(loaded)
+            apply(loaded)
             state = .loaded
         } catch {
             fail(.read, error)
@@ -131,6 +144,7 @@ final class AppModel {
     private func fail(_ stage: LaunchStage, _ error: Error) {
         database = nil
         recipes = []
+        data = AppData()
         state = .failed(LaunchFailure(stage: stage, detail: String(describing: error)))
     }
 }

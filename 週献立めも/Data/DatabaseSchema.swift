@@ -124,11 +124,13 @@ enum DatabaseSchema {
     // 開く前にファイルの有無を確かめ、新しいファイルを作る処理と、既存のファイルを開く処理を分ける。
     // 既存のファイルは作成を許さずに開くため、誤って新しいファイルとして作り直さない。
     // 失敗した場合は、接続を閉じてからエラーにする（使える状態とはみなさない）。
-    static func openDatabase(path: String) throws -> SQLiteConnection {
+    // seedInitialData が true のときは、新しいデータベースの初期化と同じトランザクションで初期の調味料を入れる（data-design 7章）。
+    // 初期化は新しいファイルのときだけ行うため、初期データを2回入れることはない
+    static func openDatabase(path: String, seedInitialData: Bool = false) throws -> SQLiteConnection {
         if FileManager.default.fileExists(atPath: path) {
             let connection = try SQLiteConnection.open(path: path, create: false)
             do {
-                try prepareExisting(connection)
+                try prepareExisting(connection, seedInitialData: seedInitialData)
             } catch {
                 _ = connection.close()
                 throw error
@@ -138,7 +140,7 @@ enum DatabaseSchema {
         // ファイルがない：新しく作って初期化する。表が既にあれば CREATE TABLE が失敗するため、既存のデータを作り直すことはない
         let connection = try SQLiteConnection.open(path: path, create: true)
         do {
-            try initialize(connection)
+            try initialize(connection, statements: initialStatements(seedInitialData: seedInitialData))
         } catch {
             _ = connection.close()
             throw error
@@ -149,9 +151,9 @@ enum DatabaseSchema {
     // 既存のファイルの構成の版と表の有無を読み、使える状態にする。
     // user_version が0で表が1つもない場合は、初期化の途中で失敗した空のファイルとみなし、初期化をやり直す（データがないため）。
     // それ以外の想定外の状態では、作り直さずにエラーにする（technical-design 4.6、D-002）。
-    static func prepareExisting(_ connection: SQLiteConnection) throws {
+    static func prepareExisting(_ connection: SQLiteConnection, seedInitialData: Bool = false) throws {
         if try userVersion(connection) == 0, try existingTables(connection).isEmpty {
-            try initialize(connection)
+            try initialize(connection, statements: initialStatements(seedInitialData: seedInitialData))
             return
         }
         try verifyExisting(connection)
@@ -193,6 +195,15 @@ enum DatabaseSchema {
             }
             throw error
         }
+    }
+
+    // 初期の調味料（data-design 7章）。sourceType は initial
+    static let initialSeasonings = ["塩", "砂糖", "こしょう", "しょうゆ", "みりん"]
+
+    static func initialStatements(seedInitialData: Bool) -> [String] {
+        guard seedInitialData else { return [version1SQL] }
+        let values = initialSeasonings.map { "('\(UUID().uuidString)', '\($0)', 'initial')" }.joined(separator: ", ")
+        return [version1SQL, "INSERT INTO seasoning (id, seasoning_name, source_type) VALUES \(values)"]
     }
 
     static func userVersion(_ connection: SQLiteConnection) throws -> Int {

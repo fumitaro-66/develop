@@ -152,10 +152,11 @@ actor Database {
     }
 
     // 起動時の開き方（構成の版の判定と初期化を含む。technical-design 4.6「構成の版」）
-    init(path: String, operations: DatabaseOperations = .live) throws {
+    // seedInitialData：新しいデータベースに初期の調味料を入れる（アプリの起動では true。既存の単体テストは既定値の false）
+    init(path: String, operations: DatabaseOperations = .live, seedInitialData: Bool = false) throws {
         self.path = path
         self.operations = operations
-        self.connection = try DatabaseSchema.openDatabase(path: path)
+        self.connection = try DatabaseSchema.openDatabase(path: path, seedInitialData: seedInitialData)
     }
 
     // 1回の保存を行い、保存の結果と、判定のあとの読み直しの結果を返す。
