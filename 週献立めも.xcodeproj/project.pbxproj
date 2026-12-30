@@ -64,6 +64,12 @@
 		50674F605DA3A25C9C98FD34 /* AppModel+Plan.swift in Sources */ = {isa = PBXBuildFile; fileRef = 23B58B0D99142470938900DC /* AppModel+Plan.swift */; };
 		C28D1CF84575CB86420B0335 /* ServingsEditView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A8F46E735251D1AF7000BC8D /* ServingsEditView.swift */; };
 		74C4295E6044AD0AC260C6FF /* WeeklyPlanTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B71EA5C6565FEFF299888F2A /* WeeklyPlanTests.swift */; };
+		16D330FF6EA9E614075A0B4A /* IngredientNameMapping.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9A083C0F60606FB0B873433A /* IngredientNameMapping.swift */; };
+		F9DB9864AE5B7B07E2A5C40E /* ShoppingListCalculator.swift in Sources */ = {isa = PBXBuildFile; fileRef = EEA17DA40D293ADAFCE32777 /* ShoppingListCalculator.swift */; };
+		D6D68F3A39AABE43E63B8424 /* QuantityDisplay.swift in Sources */ = {isa = PBXBuildFile; fileRef = CA00833797CD59B08825D73B /* QuantityDisplay.swift */; };
+		7F724437285B8C52B265B362 /* ShoppingListView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1A86D8DFB74ACD9473B5EC36 /* ShoppingListView.swift */; };
+		05991DDB877BC411AC44E9B1 /* ShoppingListCalculationTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8A154AE2D125E5B9F9E4524F /* ShoppingListCalculationTests.swift */; };
+		9CA6544C889FD0C0D0CB03DC /* ShoppingListRecalculationTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = E2E53A2EA2921E634FBA84A1 /* ShoppingListRecalculationTests.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -144,6 +150,12 @@
 		23B58B0D99142470938900DC /* AppModel+Plan.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "AppModel+Plan.swift"; sourceTree = "<group>"; };
 		A8F46E735251D1AF7000BC8D /* ServingsEditView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ServingsEditView.swift; sourceTree = "<group>"; };
 		B71EA5C6565FEFF299888F2A /* WeeklyPlanTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WeeklyPlanTests.swift; sourceTree = "<group>"; };
+		9A083C0F60606FB0B873433A /* IngredientNameMapping.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IngredientNameMapping.swift; sourceTree = "<group>"; };
+		EEA17DA40D293ADAFCE32777 /* ShoppingListCalculator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShoppingListCalculator.swift; sourceTree = "<group>"; };
+		CA00833797CD59B08825D73B /* QuantityDisplay.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QuantityDisplay.swift; sourceTree = "<group>"; };
+		1A86D8DFB74ACD9473B5EC36 /* ShoppingListView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShoppingListView.swift; sourceTree = "<group>"; };
+		8A154AE2D125E5B9F9E4524F /* ShoppingListCalculationTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShoppingListCalculationTests.swift; sourceTree = "<group>"; };
+		E2E53A2EA2921E634FBA84A1 /* ShoppingListRecalculationTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShoppingListRecalculationTests.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -222,6 +234,7 @@
 		32BE15E6308F3EE00040EA0A /* Screens */ = {
 			isa = PBXGroup;
 			children = (
+				1A86D8DFB74ACD9473B5EC36 /* ShoppingListView.swift */,
 				A8F46E735251D1AF7000BC8D /* ServingsEditView.swift */,
 				D4B247EBC305E6AE59CCE646 /* RecipeEditView.swift */,
 				2102DF0381E25D3DD6B9860D /* RecipeEditForm.swift */,
@@ -249,6 +262,9 @@
 		32BE15AB308F3EE00040EA0A /* Domain */ = {
 			isa = PBXGroup;
 			children = (
+				CA00833797CD59B08825D73B /* QuantityDisplay.swift */,
+				EEA17DA40D293ADAFCE32777 /* ShoppingListCalculator.swift */,
+				9A083C0F60606FB0B873433A /* IngredientNameMapping.swift */,
 				6058A2C2C0F1C636B3BA176C /* WeekCalendar.swift */,
 				32BE15A7308F3EE00040EA0A /* NumericQuantity.swift */,
 				32BE15D7308F3EE00040EA0A /* RecipeInputValidation.swift */,
@@ -267,6 +283,8 @@
 		32BE1538308F3EE00040EA0A /* 週献立めもTests */ = {
 			isa = PBXGroup;
 			children = (
+				E2E53A2EA2921E634FBA84A1 /* ShoppingListRecalculationTests.swift */,
+				8A154AE2D125E5B9F9E4524F /* ShoppingListCalculationTests.swift */,
 				B71EA5C6565FEFF299888F2A /* WeeklyPlanTests.swift */,
 				764B12672E56FF5D44EBA51C /* RecipeEditingTests.swift */,
 				9B5ECFE84B9ACB1AA9F8C42E /* AppTestSupport.swift */,
@@ -439,6 +457,10 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				7F724437285B8C52B265B362 /* ShoppingListView.swift in Sources */,
+				D6D68F3A39AABE43E63B8424 /* QuantityDisplay.swift in Sources */,
+				F9DB9864AE5B7B07E2A5C40E /* ShoppingListCalculator.swift in Sources */,
+				16D330FF6EA9E614075A0B4A /* IngredientNameMapping.swift in Sources */,
 				C28D1CF84575CB86420B0335 /* ServingsEditView.swift in Sources */,
 				50674F605DA3A25C9C98FD34 /* AppModel+Plan.swift in Sources */,
 				CAE644BB566B7129F0C07126 /* PlanStore.swift in Sources */,
@@ -470,6 +492,8 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				9CA6544C889FD0C0D0CB03DC /* ShoppingListRecalculationTests.swift in Sources */,
+				05991DDB877BC411AC44E9B1 /* ShoppingListCalculationTests.swift in Sources */,
 				74C4295E6044AD0AC260C6FF /* WeeklyPlanTests.swift in Sources */,
 				C33D16E5010EC70A689E0230 /* RecipeEditingTests.swift in Sources */,
 				1C661EDCF1AEBF94B80B80C0 /* AppTestSupport.swift in Sources */,

@@ -93,8 +93,8 @@ final class WeeklyPlanTests: XCTestCase {
         XCTAssertEqual(monday.map(\.servings), [4, 2, 4], "人数の初期値は基準人数")
         XCTAssertEqual(model.dishes(weekKey: "2026-12-28", weekday: 7).count, 1)
         XCTAssertEqual(model.data.plans.count, 1, "週の献立は1件")
-        // 再計算の印は元の変更と同じトランザクションで保存される（第1・2段階では再計算しないため、印が残る）
-        XCTAssertEqual(try environment.query("SELECT week_key FROM shopping_list_week WHERE needs_recalculation = 1"), [["2026-12-28"]])
+        // 再計算の印は元の変更と同じトランザクションで保存され、そのあとの再計算の反映で0に戻る（第3段階）
+        XCTAssertEqual(try environment.query("SELECT week_key, needs_recalculation FROM shopping_list_week"), [["2026-12-28", "0"]])
     }
 
     func testRemoveDishKeepsRecipeAndPlan() async throws {

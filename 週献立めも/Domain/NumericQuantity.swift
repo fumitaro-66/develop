@@ -55,6 +55,18 @@ enum NumericQuantity {
         return value
     }
 
+    // MARK: - 計算結果の保存形式
+
+    // 再計算した合算結果（Decimal）を、買い物リストに保存する正規化済み10進文字列にする（data-design 2章・6章）。
+    // 文字列にしたものが買い物リストの保存値の検証に通らない場合（0以下、Decimalで表せないなど）はエラーにする
+    static func normalizedString(_ value: Decimal) throws -> String {
+        let text = value.description
+        guard isPlainDecimal(text) else { throw NumericQuantityError.notRepresentable }
+        let normalized = normalize(text)
+        _ = try validatedShoppingListAmount(normalized)
+        return normalized
+    }
+
     // MARK: - 手順ごとの処理
 
     // 手順1で除去する前後の半角・全角空白

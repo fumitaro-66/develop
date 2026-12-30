@@ -16,6 +16,7 @@ struct WeeklyMenuView: View {
     enum Route: Hashable {
         case recipes                    // S-02 管理モード
         case selectRecipe(weekday: Int) // S-02 選択モード
+        case shoppingList               // S-04
     }
 
     @State private var path: [Route] = []
@@ -47,6 +48,8 @@ struct WeeklyMenuView: View {
                         path.removeLast()
                         Task { await add(recipe, weekday: weekday) }
                     }))
+                case .shoppingList:
+                    ShoppingListView(model: model)
                 }
             }
             .sheet(item: $servingsTarget) { dish in
@@ -82,7 +85,15 @@ struct WeeklyMenuView: View {
                 .buttonStyle(.borderless)
             }
             .padding(.vertical, 4)
+            NavigationLink(value: Route.shoppingList) {
+                Label(shoppingListTitle, systemImage: "cart")
+            }
         }
+    }
+
+    // 再計算が必要な状態（古い可能性）は、S-01 からも分かるようにする
+    private var shoppingListTitle: String {
+        model.data.shoppingList(weekKey: model.selectedWeekKey)?.needsRecalculation == true ? "買い物リスト（更新が必要）" : "買い物リスト"
     }
 
     // 空状態の案内（screen-design §2「空状態」）
