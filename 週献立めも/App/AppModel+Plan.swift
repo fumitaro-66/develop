@@ -28,15 +28,19 @@ extension AppModel {
 
     // MARK: - 料理
 
-    // レシピを、表示中の週の曜日の最後に追加する。人数の初期値はレシピの基準人数（実装で決めた扱い）
+    // 料理を追加したときの人数の初期値（2026-12-31 ユーザー決定）
+    static let defaultServings = 2
+
+    // レシピを、表示中の週の曜日の最後に追加する。人数の初期値は2人（レシピの基準人数によらない）
     func addDish(recipe: RecipeRecord, weekday: Int) async -> SaveStatus {
         let weekKey = selectedWeekKey
         guard WeekCalendar.isValidWeekKey(weekKey), (1...7).contains(weekday) else { return .notCommitted }
         let dishID = UUID().uuidString
         let planID = UUID().uuidString
+        let servings = Self.defaultServings
         return await saveAndRecalculate {
             try PlanStore.addDish(id: dishID, weekKey: weekKey, weekday: weekday, recipeID: recipe.id,
-                                  servings: recipe.baselineServings, newPlanID: planID, in: $0)
+                                  servings: servings, newPlanID: planID, in: $0)
         }
     }
 

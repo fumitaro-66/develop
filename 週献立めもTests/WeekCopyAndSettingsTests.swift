@@ -97,7 +97,7 @@ final class WeekCopyAndSettingsTests: XCTestCase {
         XCTAssertEqual(model.copyAvailability(from: Self.destination), .sameWeek)
         let status = await model.copyWeek(from: Self.source)
         XCTAssertEqual(status, .notCommitted, "空のコピー元では実行しない")
-        XCTAssertEqual(summary(model, Self.destination), ["1:2:1:0"])
+        XCTAssertEqual(summary(model, Self.destination), ["1:2:2:0"])
     }
 
     // P-006 と、コピーの保存の失敗：コピー先を変えない（途中までの置き換えを残さない）

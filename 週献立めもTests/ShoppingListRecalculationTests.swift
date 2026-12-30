@@ -27,7 +27,7 @@ final class ShoppingListRecalculationTests: XCTestCase {
                                                                TestData.numeric(12, "牛肉", "200", "g", order: 1)])
     private let salad = TestData.recipe(2, "サラダ", servings: 1, [TestData.numeric(21, "きゅうり", "1", "本", order: 0)])
 
-    // カレーを週A・週B、サラダを週Cで使う
+    // カレーを週A・週B、サラダを週Cで使う（人数はどれも初期値の2人）
     private func makeEnvironment() async throws -> AppTestEnvironment {
         let environment = try await AppTestEnvironment()
         self.environment = environment
@@ -57,7 +57,7 @@ final class ShoppingListRecalculationTests: XCTestCase {
         let environment = try await makeEnvironment()
         let model = environment.model
         XCTAssertEqual(entries(model, Self.weekA), ["玉ねぎ:1個", "牛肉:200g"])
-        XCTAssertEqual(entries(model, Self.weekC), ["きゅうり:1本"])
+        XCTAssertEqual(entries(model, Self.weekC), ["きゅうり:2本"])
         XCTAssertEqual(model.data.weeksNeedingRecalculation, [], "変更のあとに再計算して印を0に戻す")
         XCTAssertFalse(model.lastRecalculationFailed)
     }
@@ -102,7 +102,7 @@ final class ShoppingListRecalculationTests: XCTestCase {
         XCTAssertEqual(status, .committed)
         XCTAssertEqual(entries(model, Self.weekA), ["玉ねぎ:2個"])
         XCTAssertEqual(entries(model, Self.weekB), ["玉ねぎ:2個"])
-        XCTAssertEqual(entries(model, Self.weekC), ["きゅうり:1本[買]"])
+        XCTAssertEqual(entries(model, Self.weekC), ["きゅうり:2本[買]"])
     }
 
     // S-027：基準人数の変更でも再計算される
@@ -133,7 +133,7 @@ final class ShoppingListRecalculationTests: XCTestCase {
         XCTAssertEqual(entries(model, Self.weekA), [])
         XCTAssertEqual(entries(model, Self.weekB), [])
         XCTAssertNotNil(model.data.shoppingList(weekKey: Self.weekA), "週のリストは0件で残る")
-        XCTAssertEqual(entries(model, Self.weekC), ["きゅうり:1本"])
+        XCTAssertEqual(entries(model, Self.weekC), ["きゅうり:2本"])
     }
 
     // S-015・S-031・S-032・D-009：計算が失敗したら、全対象週で旧リストと状態を保持し、印を残す。再起動後も再試行できる
@@ -175,6 +175,6 @@ final class ShoppingListRecalculationTests: XCTestCase {
         XCTAssertEqual(model.data.weeksNeedingRecalculation, [Self.weekC])
         await model.recalculatePendingWeeks()
         XCTAssertEqual(model.data.weeksNeedingRecalculation, [])
-        XCTAssertEqual(entries(model, Self.weekC), ["きゅうり:1本"])
+        XCTAssertEqual(entries(model, Self.weekC), ["きゅうり:2本"])
     }
 }

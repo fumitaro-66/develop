@@ -90,7 +90,7 @@ final class WeeklyPlanTests: XCTestCase {
         let monday = model.dishes(weekKey: "2026-12-28", weekday: 1)
         XCTAssertEqual(monday.map(\.recipeID), [curry.id, salad.id, curry.id], "追加の順に並ぶ")
         XCTAssertEqual(monday.map(\.displayOrder), [0, 1, 2])
-        XCTAssertEqual(monday.map(\.servings), [4, 2, 4], "人数の初期値は基準人数")
+        XCTAssertEqual(monday.map(\.servings), [2, 2, 2], "人数の初期値は2人（基準人数4人のレシピも2人。2026-12-31 ユーザー決定）")
         XCTAssertEqual(model.dishes(weekKey: "2026-12-28", weekday: 7).count, 1)
         XCTAssertEqual(model.data.plans.count, 1, "週の献立は1件")
         // 再計算の印は元の変更と同じトランザクションで保存され、そのあとの再計算の反映で0に戻る（第3段階）

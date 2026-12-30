@@ -152,6 +152,23 @@ final class ShoppingListCalculationTests: XCTestCase {
                        "10:2026-12-283:玉ねぎ7:numeric1:g")
     }
 
+    // 表記ゆれ対応表の整合性：1つの表記が複数の集約名に属さない、集約名がほかのグループの表記にならない、調味料名を含まない
+    func testIngredientNameMappingIsConsistent() {
+        var owner: [String: String] = [:]
+        for group in IngredientNameMapping.groups {
+            for name in [group.name] + group.variants {
+                XCTAssertNil(owner[name], "「\(name)」が「\(owner[name] ?? "")」と「\(group.name)」の両方にある")
+                owner[name] = group.name
+            }
+        }
+        for seasoning in DatabaseSchema.initialSeasonings + ["醤油", "味噌", "みそ", "酒", "酢", "油"] {
+            XCTAssertNil(IngredientNameMapping.table[seasoning], "調味料名「\(seasoning)」を表に入れない")
+        }
+        XCTAssertEqual(IngredientNameMapping.aggregationName(for: "タマネギ"), "玉ねぎ")
+        XCTAssertEqual(IngredientNameMapping.aggregationName(for: "鶏胸肉"), "鶏むね肉")
+        XCTAssertEqual(IngredientNameMapping.aggregationName(for: "薄力粉"), "薄力粉", "対応表にない名前はそのまま")
+    }
+
     // 表示：保存値が不正な項目は数量を推測して表示しない
     func testInvalidStoredShoppingQuantityIsNotDisplayed() {
         for bad in ["0", "1.50", "abc", "-1"] {
