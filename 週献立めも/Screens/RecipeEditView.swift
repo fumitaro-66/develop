@@ -9,6 +9,7 @@
 
 import SwiftUI
 
+@MainActor
 struct RecipeEditView: View {
     let model: AppModel
     @Environment(\.dismiss) private var dismiss

@@ -59,6 +59,11 @@
 		191EB202269E6D427ED3AC59 /* RecipeEditView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D4B247EBC305E6AE59CCE646 /* RecipeEditView.swift */; };
 		1C661EDCF1AEBF94B80B80C0 /* AppTestSupport.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9B5ECFE84B9ACB1AA9F8C42E /* AppTestSupport.swift */; };
 		C33D16E5010EC70A689E0230 /* RecipeEditingTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 764B12672E56FF5D44EBA51C /* RecipeEditingTests.swift */; };
+		473F5D54559081575CA7330E /* WeekCalendar.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6058A2C2C0F1C636B3BA176C /* WeekCalendar.swift */; };
+		CAE644BB566B7129F0C07126 /* PlanStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = D4D0647F17CE9EB6727DC355 /* PlanStore.swift */; };
+		50674F605DA3A25C9C98FD34 /* AppModel+Plan.swift in Sources */ = {isa = PBXBuildFile; fileRef = 23B58B0D99142470938900DC /* AppModel+Plan.swift */; };
+		C28D1CF84575CB86420B0335 /* ServingsEditView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A8F46E735251D1AF7000BC8D /* ServingsEditView.swift */; };
+		74C4295E6044AD0AC260C6FF /* WeeklyPlanTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B71EA5C6565FEFF299888F2A /* WeeklyPlanTests.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -134,6 +139,11 @@
 		D4B247EBC305E6AE59CCE646 /* RecipeEditView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RecipeEditView.swift; sourceTree = "<group>"; };
 		9B5ECFE84B9ACB1AA9F8C42E /* AppTestSupport.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppTestSupport.swift; sourceTree = "<group>"; };
 		764B12672E56FF5D44EBA51C /* RecipeEditingTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RecipeEditingTests.swift; sourceTree = "<group>"; };
+		6058A2C2C0F1C636B3BA176C /* WeekCalendar.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WeekCalendar.swift; sourceTree = "<group>"; };
+		D4D0647F17CE9EB6727DC355 /* PlanStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlanStore.swift; sourceTree = "<group>"; };
+		23B58B0D99142470938900DC /* AppModel+Plan.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "AppModel+Plan.swift"; sourceTree = "<group>"; };
+		A8F46E735251D1AF7000BC8D /* ServingsEditView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ServingsEditView.swift; sourceTree = "<group>"; };
+		B71EA5C6565FEFF299888F2A /* WeeklyPlanTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WeeklyPlanTests.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -198,6 +208,7 @@
 		32BE15C0308F3EE00040EA0A /* Data */ = {
 			isa = PBXGroup;
 			children = (
+				D4D0647F17CE9EB6727DC355 /* PlanStore.swift */,
 				C66F8B911CD41722EDC06AB4 /* AppData.swift */,
 				32BE15BE308F3EE00040EA0A /* SQLiteConnection.swift */,
 				32BE15C3308F3EE00040EA0A /* DatabaseSchema.swift */,
@@ -211,6 +222,7 @@
 		32BE15E6308F3EE00040EA0A /* Screens */ = {
 			isa = PBXGroup;
 			children = (
+				A8F46E735251D1AF7000BC8D /* ServingsEditView.swift */,
 				D4B247EBC305E6AE59CCE646 /* RecipeEditView.swift */,
 				2102DF0381E25D3DD6B9860D /* RecipeEditForm.swift */,
 				5F0DBE7C5A6EEB01F37913A9 /* SaveMessages.swift */,
@@ -225,6 +237,7 @@
 		32BE15DD308F3EE00040EA0A /* App */ = {
 			isa = PBXGroup;
 			children = (
+				23B58B0D99142470938900DC /* AppModel+Plan.swift */,
 				9D5C7691BA83391093000A60 /* AppModel+Recalculation.swift */,
 				62C0F14EDD355980D50FB99B /* AppModel+Saving.swift */,
 				32BE15DE308F3EE00040EA0A /* DatabaseLocation.swift */,
@@ -236,6 +249,7 @@
 		32BE15AB308F3EE00040EA0A /* Domain */ = {
 			isa = PBXGroup;
 			children = (
+				6058A2C2C0F1C636B3BA176C /* WeekCalendar.swift */,
 				32BE15A7308F3EE00040EA0A /* NumericQuantity.swift */,
 				32BE15D7308F3EE00040EA0A /* RecipeInputValidation.swift */,
 			);
@@ -253,6 +267,7 @@
 		32BE1538308F3EE00040EA0A /* 週献立めもTests */ = {
 			isa = PBXGroup;
 			children = (
+				B71EA5C6565FEFF299888F2A /* WeeklyPlanTests.swift */,
 				764B12672E56FF5D44EBA51C /* RecipeEditingTests.swift */,
 				9B5ECFE84B9ACB1AA9F8C42E /* AppTestSupport.swift */,
 				32BE1539308F3EE00040EA0A /* WeeklyMenuTests.swift */,
@@ -424,6 +439,10 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				C28D1CF84575CB86420B0335 /* ServingsEditView.swift in Sources */,
+				50674F605DA3A25C9C98FD34 /* AppModel+Plan.swift in Sources */,
+				CAE644BB566B7129F0C07126 /* PlanStore.swift in Sources */,
+				473F5D54559081575CA7330E /* WeekCalendar.swift in Sources */,
 				191EB202269E6D427ED3AC59 /* RecipeEditView.swift in Sources */,
 				BF274A9D4D43A0F9F611892F /* RecipeEditForm.swift in Sources */,
 				97677CD455E3544E37422B55 /* SaveMessages.swift in Sources */,
@@ -451,6 +470,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				74C4295E6044AD0AC260C6FF /* WeeklyPlanTests.swift in Sources */,
 				C33D16E5010EC70A689E0230 /* RecipeEditingTests.swift in Sources */,
 				1C661EDCF1AEBF94B80B80C0 /* AppTestSupport.swift in Sources */,
 				32BE153A308F3EE00040EA0A /* WeeklyMenuTests.swift in Sources */,

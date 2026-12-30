@@ -9,6 +9,7 @@
 
 import SwiftUI
 
+@MainActor
 struct RecipeListView: View {
     enum Mode {
         case manage

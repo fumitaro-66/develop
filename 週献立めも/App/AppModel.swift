@@ -62,6 +62,8 @@ final class AppModel {
     var writeStopReason: WriteStopReason?
     // 直前の再計算が失敗したか（画面の表示用。再計算が必要な状態そのものは needs_recalculation として保存されている）
     var lastRecalculationFailed = false
+    // 表示中の週（S-01・S-04）。起動時は現在の週（requirements 3.2）。画面の一時的な状態で、保存しない
+    var selectedWeekKey = WeekCalendar.weekKey(containing: Date())
     // 起動に成功したときだけ持つ。失敗したときは途中まで開いたものも手放す
     @ObservationIgnored private(set) var database: Database?
 

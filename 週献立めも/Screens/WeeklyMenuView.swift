@@ -2,38 +2,141 @@
 //  WeeklyMenuView.swift
 //  週献立めも
 //
-//  S-01 週間献立（第3段階aの最小の形。screen-design §2）
-//  レシピのボタン（常設）と、レシピが0件のときの案内だけを持つ。対象週、料理の一覧と追加などは第2段階で加える。
+//  S-01 週間献立（screen-design §2）
+//  対象週、前週／翌週、曜日ごとの料理（料理名と人数）、料理の追加・削除、人数の変更、レシピのボタン（常設）。
+//  料理の追加は S-02 を選択モードで開き、選んだレシピを当該曜日に追加して S-01 へ戻る。
 //
 
 import SwiftUI
 
+@MainActor
 struct WeeklyMenuView: View {
     let model: AppModel
 
+    enum Route: Hashable {
+        case recipes                    // S-02 管理モード
+        case selectRecipe(weekday: Int) // S-02 選択モード
+    }
+
+    @State private var path: [Route] = []
+    @State private var servingsTarget: PlannedDishRecord?
+    @State private var failureMessage: String?
+
     var body: some View {
-        NavigationStack {
-            Group {
-                if model.recipes.isEmpty {
-                    Text("レシピがまだありません。右上の「レシピ」からレシピの一覧を開いてください。")
-                        .font(.body)
-                        .foregroundStyle(.secondary)
-                        .multilineTextAlignment(.center)
-                        .padding()
-                } else {
-                    // レシピが1件以上あるときの本文（料理を追加するよう案内する）は第2段階で作る
-                    Color.clear
+        NavigationStack(path: $path) {
+            List {
+                weekHeader
+                guidance
+                ForEach(1...7, id: \.self) { weekday in
+                    daySection(weekday)
                 }
             }
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
             .navigationTitle("週間献立")
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
-                    NavigationLink("レシピ") {
-                        RecipeListView(model: model, mode: .manage)
-                    }
+                    // レシピの有無や献立の有無にかかわらず常に表示する
+                    NavigationLink("レシピ", value: Route.recipes)
                 }
+            }
+            .navigationDestination(for: Route.self) { route in
+                switch route {
+                case .recipes:
+                    RecipeListView(model: model, mode: .manage)
+                case let .selectRecipe(weekday):
+                    RecipeListView(model: model, mode: .select(onSelect: { recipe in
+                        path.removeLast()
+                        Task { await add(recipe, weekday: weekday) }
+                    }))
+                }
+            }
+            .sheet(item: $servingsTarget) { dish in
+                ServingsEditView(model: model, dish: dish, recipeName: model.data.recipe(id: dish.recipeID)?.name ?? "")
+            }
+            .alert("保存できませんでした", isPresented: Binding(get: { failureMessage != nil }, set: { if !$0 { failureMessage = nil } })) {
+                Button("OK", role: .cancel) {}
+            } message: {
+                Text(failureMessage ?? "")
             }
         }
     }
+
+    // 対象週と、前週・翌週への移動
+    private var weekHeader: some View {
+        Section {
+            VStack(spacing: 8) {
+                Text(WeekCalendar.weekLabel(weekKey: model.selectedWeekKey))
+                    .font(.headline)
+                    .multilineTextAlignment(.center)
+                    .frame(maxWidth: .infinity)
+                HStack {
+                    Button { model.showWeek(offsetBy: -1) } label: { Label("前週", systemImage: "chevron.left") }
+                    Spacer()
+                    if model.selectedWeekKey != WeekCalendar.weekKey(containing: Date()) {
+                        Button("今週") { model.showCurrentWeek() }
+                        Spacer()
+                    }
+                    Button { model.showWeek(offsetBy: 1) } label: {
+                        HStack(spacing: 4) { Text("翌週"); Image(systemName: "chevron.right") }
+                    }
+                }
+                .buttonStyle(.borderless)
+            }
+            .padding(.vertical, 4)
+        }
+    }
+
+    // 空状態の案内（screen-design §2「空状態」）
+    @ViewBuilder
+    private var guidance: some View {
+        if model.recipes.isEmpty {
+            Section {
+                Text("レシピがまだありません。右上の「レシピ」からレシピの一覧を開いてください。")
+                    .font(.body)
+                    .foregroundStyle(.secondary)
+            }
+        } else if model.data.plan(weekKey: model.selectedWeekKey)?.dishes.isEmpty ?? true {
+            Section {
+                Text("この週の献立はまだありません。各曜日の「料理を追加」から料理を追加してください。")
+                    .font(.body)
+                    .foregroundStyle(.secondary)
+            }
+        }
+    }
+
+    private func daySection(_ weekday: Int) -> some View {
+        Section(WeekCalendar.dayLabel(weekKey: model.selectedWeekKey, weekday: weekday)) {
+            ForEach(model.dishes(weekKey: model.selectedWeekKey, weekday: weekday), id: \.id) { dish in
+                Button {
+                    servingsTarget = dish
+                } label: {
+                    HStack {
+                        Text(model.data.recipe(id: dish.recipeID)?.name ?? "（レシピが見つかりません）")
+                            .foregroundStyle(.primary)
+                        Spacer()
+                        Text("\(dish.servings)人分")
+                            .foregroundStyle(.secondary)
+                    }
+                }
+                .accessibilityHint("人数を変更します")
+                .swipeActions(edge: .trailing, allowsFullSwipe: false) {
+                    Button("献立から削除", role: .destructive) {
+                        Task { await remove(dish) }
+                    }
+                }
+            }
+            NavigationLink(value: Route.selectRecipe(weekday: weekday)) {
+                Label("料理を追加", systemImage: "plus")
+            }
+        }
+    }
+
+    private func add(_ recipe: RecipeRecord, weekday: Int) async {
+        failureMessage = SaveMessages.failure(for: await model.addDish(recipe: recipe, weekday: weekday))
+    }
+
+    private func remove(_ dish: PlannedDishRecord) async {
+        failureMessage = SaveMessages.failure(for: await model.removeDish(id: dish.id))
+    }
 }
+
+extension PlannedDishRecord: Identifiable {}
