@@ -43,6 +43,9 @@ enum LaunchStage: Equatable {
 struct LaunchFailure: Equatable {
     let stage: LaunchStage
     let detail: String
+    // 初回の作成の失敗（2026-12-31 ユーザー承認）：保存されたデータがまだない状態で、フォルダの作成または
+    // データベースの作成・初期化に失敗した。全画面のエラーではなく、ポップアップで再試行を案内する
+    var isInitialCreation = false
 }
 
 @Observable @MainActor
@@ -122,16 +125,21 @@ final class AppModel {
         } catch {
             return fail(.location, error)
         }
+        // 起動の前にデータベースのファイルがなかったか（保存されたデータがまだない）
+        let fileExisted = FileManager.default.fileExists(atPath: choice.file.path)
         do {
             try FileManager.default.createDirectory(at: choice.directory, withIntermediateDirectories: true)
         } catch {
-            return fail(.folder, error)
+            return fail(.folder, error, initialCreation: !fileExisted)
         }
         let opened: Database
         do {
             opened = try openDatabase(choice.file.path)
         } catch {
-            return fail(.open, error)
+            // ファイルがなかった場合と、前回の作成の途中で失敗して空のまま残ったファイルの場合は、初回の作成の失敗とする。
+            // 開けない・壊れているなど、空かどうかを確かめられないファイルは、既存のデータの失敗として扱う
+            let initial = !fileExisted || DatabaseSchema.isUninitializedFile(path: choice.file.path)
+            return fail(.open, error, initialCreation: initial)
         }
         do {
             let loaded = try await opened.read(AppDataStore.load)
@@ -143,10 +151,10 @@ final class AppModel {
         }
     }
 
-    private func fail(_ stage: LaunchStage, _ error: Error) {
+    private func fail(_ stage: LaunchStage, _ error: Error, initialCreation: Bool = false) {
         database = nil
         recipes = []
         data = AppData()
-        state = .failed(LaunchFailure(stage: stage, detail: String(describing: error)))
+        state = .failed(LaunchFailure(stage: stage, detail: String(describing: error), isInitialCreation: initialCreation))
     }
 }

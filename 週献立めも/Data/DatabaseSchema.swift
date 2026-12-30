@@ -197,6 +197,26 @@ enum DatabaseSchema {
         }
     }
 
+    // ファイルが、初期化されていない空のデータベース（user_version が0で、アプリの表が1つもない）かどうか。
+    // 起動の失敗が初回の作成の失敗かを判定するためだけに使う。読み取り専用で開き、設定も書き込みもしない。
+    // 開けない、読めない、データベースでないなど、確かめられない場合は false（既存のデータがあるものとして扱う）
+    static func isUninitializedFile(path: String) -> Bool {
+        var handle: OpaquePointer?
+        defer { sqlite3_close(handle) }
+        guard sqlite3_open_v2(path, &handle, SQLITE_OPEN_READONLY, nil) == SQLITE_OK, let handle else { return false }
+        func integer(_ sql: String) -> Int32? {
+            var statement: OpaquePointer?
+            defer { sqlite3_finalize(statement) }
+            guard sqlite3_prepare_v2(handle, sql, -1, &statement, nil) == SQLITE_OK, sqlite3_step(statement) == SQLITE_ROW else { return nil }
+            return sqlite3_column_int(statement, 0)
+        }
+        guard integer("PRAGMA user_version") == 0,
+              integer("SELECT count(*) FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite\\_%' ESCAPE '\\'") == 0 else {
+            return false
+        }
+        return true
+    }
+
     // 初期の調味料（data-design 7章）。sourceType は initial
     static let initialSeasonings = ["塩", "砂糖", "こしょう", "しょうゆ", "みりん"]
 

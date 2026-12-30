@@ -81,6 +81,7 @@
 		7D30B11378B24EC6281BAC73 /* BackupRestore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 17B0919F51B5F01CBA45AEB1 /* BackupRestore.swift */; };
 		40980939BEE991A5309D3832 /* AppModel+Backup.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9B755EB8E5248CE1E3968D11 /* AppModel+Backup.swift */; };
 		C6C0F850AB0BF3728FC81625 /* BackupRestoreTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0AAB0F5A47E530B32F9F0481 /* BackupRestoreTests.swift */; };
+		38C7B7F58A9F1A5D5CB41D4B /* LaunchInitialCreationTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4D8286BAA763E713653DC6DB /* LaunchInitialCreationTests.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -178,6 +179,7 @@
 		17B0919F51B5F01CBA45AEB1 /* BackupRestore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BackupRestore.swift; sourceTree = "<group>"; };
 		9B755EB8E5248CE1E3968D11 /* AppModel+Backup.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "AppModel+Backup.swift"; sourceTree = "<group>"; };
 		0AAB0F5A47E530B32F9F0481 /* BackupRestoreTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BackupRestoreTests.swift; sourceTree = "<group>"; };
+		4D8286BAA763E713653DC6DB /* LaunchInitialCreationTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LaunchInitialCreationTests.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -322,6 +324,7 @@
 		32BE1538308F3EE00040EA0A /* 週献立めもTests */ = {
 			isa = PBXGroup;
 			children = (
+				4D8286BAA763E713653DC6DB /* LaunchInitialCreationTests.swift */,
 				0AAB0F5A47E530B32F9F0481 /* BackupRestoreTests.swift */,
 				004C11F9DF5BF3292F8C4E4C /* WeekCopyAndSettingsTests.swift */,
 				E2E53A2EA2921E634FBA84A1 /* ShoppingListRecalculationTests.swift */,
@@ -542,6 +545,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				38C7B7F58A9F1A5D5CB41D4B /* LaunchInitialCreationTests.swift in Sources */,
 				C6C0F850AB0BF3728FC81625 /* BackupRestoreTests.swift in Sources */,
 				20AD337DB478F7BC5D0B894C /* WeekCopyAndSettingsTests.swift in Sources */,
 				9CA6544C889FD0C0D0CB03DC /* ShoppingListRecalculationTests.swift in Sources */,

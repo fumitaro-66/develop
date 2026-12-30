@@ -18,6 +18,11 @@ struct RootView: View {
             switch model.state {
             case .launching:
                 LoadingView()
+            case let .failed(failure) where failure.isInitialCreation:
+                // 初回の作成の失敗：保存されたデータがないため、読み込み中の表示の上にポップアップで再試行を案内する
+                InitialCreationFailureView {
+                    Task { await model.retry() }
+                }
             case let .failed(failure):
                 LaunchErrorView(stage: failure.stage) {
                     Task { await model.retry() }
@@ -67,5 +72,21 @@ private struct WriteStopBanner: View {
         .padding()
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(.orange.opacity(0.2))
+    }
+}
+
+// 初回の作成の失敗のポップアップ（screen-design §8「初回起動でデータベースを作れない場合」）。
+// 失敗のたびに作り直されるため、再試行に失敗すると同じポップアップがもう一度表示される
+private struct InitialCreationFailureView: View {
+    let retry: () -> Void
+    @State private var isPresented = true
+
+    var body: some View {
+        LoadingView()
+            .alert("データの保存先を作成できませんでした", isPresented: $isPresented) {
+                Button("再試行", action: retry)
+            } message: {
+                Text("iPhoneの空き容量を確認してから、「再試行」をタップしてください。")
+            }
     }
 }
