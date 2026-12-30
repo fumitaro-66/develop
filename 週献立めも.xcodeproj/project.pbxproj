@@ -77,6 +77,10 @@
 		941500B81B50217D1B6FDE75 /* WeekCopyView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B4FB2094FD07779809CF169A /* WeekCopyView.swift */; };
 		D2E5024385866E8F384454F3 /* BackupView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E09CB98D98EE69C7DCE9854D /* BackupView.swift */; };
 		20AD337DB478F7BC5D0B894C /* WeekCopyAndSettingsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 004C11F9DF5BF3292F8C4E4C /* WeekCopyAndSettingsTests.swift */; };
+		E6D997E07C7544083F08B387 /* BackupDocument.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5FA59B734DD58F9F88823A21 /* BackupDocument.swift */; };
+		7D30B11378B24EC6281BAC73 /* BackupRestore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 17B0919F51B5F01CBA45AEB1 /* BackupRestore.swift */; };
+		40980939BEE991A5309D3832 /* AppModel+Backup.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9B755EB8E5248CE1E3968D11 /* AppModel+Backup.swift */; };
+		C6C0F850AB0BF3728FC81625 /* BackupRestoreTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0AAB0F5A47E530B32F9F0481 /* BackupRestoreTests.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -170,6 +174,10 @@
 		B4FB2094FD07779809CF169A /* WeekCopyView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WeekCopyView.swift; sourceTree = "<group>"; };
 		E09CB98D98EE69C7DCE9854D /* BackupView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BackupView.swift; sourceTree = "<group>"; };
 		004C11F9DF5BF3292F8C4E4C /* WeekCopyAndSettingsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WeekCopyAndSettingsTests.swift; sourceTree = "<group>"; };
+		5FA59B734DD58F9F88823A21 /* BackupDocument.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BackupDocument.swift; sourceTree = "<group>"; };
+		17B0919F51B5F01CBA45AEB1 /* BackupRestore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BackupRestore.swift; sourceTree = "<group>"; };
+		9B755EB8E5248CE1E3968D11 /* AppModel+Backup.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "AppModel+Backup.swift"; sourceTree = "<group>"; };
+		0AAB0F5A47E530B32F9F0481 /* BackupRestoreTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BackupRestoreTests.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -222,6 +230,7 @@
 			children = (
 				32BE1527308F3EDA0040EA0A /* WeeklyMenuApp.swift */,
 				32BE15E6308F3EE00040EA0A /* Screens */,
+				7BC65C5E5BB7440982495C89 /* Backup */,
 				32BE15AB308F3EE00040EA0A /* Domain */,
 				32BE15C0308F3EE00040EA0A /* Data */,
 				32BE15DD308F3EE00040EA0A /* App */,
@@ -246,6 +255,15 @@
 			path = Data;
 			sourceTree = "<group>";
 		};
+		7BC65C5E5BB7440982495C89 /* Backup */ = {
+			isa = PBXGroup;
+			children = (
+				17B0919F51B5F01CBA45AEB1 /* BackupRestore.swift */,
+				5FA59B734DD58F9F88823A21 /* BackupDocument.swift */,
+			);
+			path = Backup;
+			sourceTree = "<group>";
+		};
 		32BE15E6308F3EE00040EA0A /* Screens */ = {
 			isa = PBXGroup;
 			children = (
@@ -268,6 +286,7 @@
 		32BE15DD308F3EE00040EA0A /* App */ = {
 			isa = PBXGroup;
 			children = (
+				9B755EB8E5248CE1E3968D11 /* AppModel+Backup.swift */,
 				42048BADC8616F0EB817D252 /* AppModel+Settings.swift */,
 				23B58B0D99142470938900DC /* AppModel+Plan.swift */,
 				9D5C7691BA83391093000A60 /* AppModel+Recalculation.swift */,
@@ -303,6 +322,7 @@
 		32BE1538308F3EE00040EA0A /* 週献立めもTests */ = {
 			isa = PBXGroup;
 			children = (
+				0AAB0F5A47E530B32F9F0481 /* BackupRestoreTests.swift */,
 				004C11F9DF5BF3292F8C4E4C /* WeekCopyAndSettingsTests.swift */,
 				E2E53A2EA2921E634FBA84A1 /* ShoppingListRecalculationTests.swift */,
 				8A154AE2D125E5B9F9E4524F /* ShoppingListCalculationTests.swift */,
@@ -478,6 +498,9 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				40980939BEE991A5309D3832 /* AppModel+Backup.swift in Sources */,
+				7D30B11378B24EC6281BAC73 /* BackupRestore.swift in Sources */,
+				E6D997E07C7544083F08B387 /* BackupDocument.swift in Sources */,
 				D2E5024385866E8F384454F3 /* BackupView.swift in Sources */,
 				941500B81B50217D1B6FDE75 /* WeekCopyView.swift in Sources */,
 				617CF8D78D97B2FF79890176 /* SettingsView.swift in Sources */,
@@ -519,6 +542,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				C6C0F850AB0BF3728FC81625 /* BackupRestoreTests.swift in Sources */,
 				20AD337DB478F7BC5D0B894C /* WeekCopyAndSettingsTests.swift in Sources */,
 				9CA6544C889FD0C0D0CB03DC /* ShoppingListRecalculationTests.swift in Sources */,
 				05991DDB877BC411AC44E9B1 /* ShoppingListCalculationTests.swift in Sources */,
