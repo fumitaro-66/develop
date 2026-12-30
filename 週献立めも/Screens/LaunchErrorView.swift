@@ -21,8 +21,8 @@ struct LaunchErrorView: View {
                 Text("「再試行」をタップしてください。")
                 Button("再試行", action: retry)
                     .buttonStyle(.borderedProminent)
-                // 復元の機能は第5段階まで未実装のため、案内の文だけを表示する
-                Text("バックアップからの復元は、今後のバージョンで使えるようになる予定です。")
+                // データベースを開けない状態では復元できないため、起動できた場合の復元の場所を案内する（2026-12-31 ユーザー承認）
+                Text("起動できた場合は、設定のバックアップ・復元から復元できます。")
                     .font(.footnote)
                     .foregroundStyle(.secondary)
             }
