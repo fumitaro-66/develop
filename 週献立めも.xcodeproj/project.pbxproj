@@ -70,6 +70,13 @@
 		7F724437285B8C52B265B362 /* ShoppingListView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1A86D8DFB74ACD9473B5EC36 /* ShoppingListView.swift */; };
 		05991DDB877BC411AC44E9B1 /* ShoppingListCalculationTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8A154AE2D125E5B9F9E4524F /* ShoppingListCalculationTests.swift */; };
 		9CA6544C889FD0C0D0CB03DC /* ShoppingListRecalculationTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = E2E53A2EA2921E634FBA84A1 /* ShoppingListRecalculationTests.swift */; };
+		4DF4DFDE1EBF9308C94CDAFD /* SeasoningStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5D6576CB0A31D16D8FE662F0 /* SeasoningStore.swift */; };
+		57590DE6A447BDA1A1F56C2D /* SeasoningInputValidation.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9EE108184394A9936282FD8D /* SeasoningInputValidation.swift */; };
+		6023512D9A21A33CC9D76D18 /* AppModel+Settings.swift in Sources */ = {isa = PBXBuildFile; fileRef = 42048BADC8616F0EB817D252 /* AppModel+Settings.swift */; };
+		617CF8D78D97B2FF79890176 /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 27C20700A5DA2DC75A369906 /* SettingsView.swift */; };
+		941500B81B50217D1B6FDE75 /* WeekCopyView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B4FB2094FD07779809CF169A /* WeekCopyView.swift */; };
+		D2E5024385866E8F384454F3 /* BackupView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E09CB98D98EE69C7DCE9854D /* BackupView.swift */; };
+		20AD337DB478F7BC5D0B894C /* WeekCopyAndSettingsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 004C11F9DF5BF3292F8C4E4C /* WeekCopyAndSettingsTests.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -156,6 +163,13 @@
 		1A86D8DFB74ACD9473B5EC36 /* ShoppingListView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShoppingListView.swift; sourceTree = "<group>"; };
 		8A154AE2D125E5B9F9E4524F /* ShoppingListCalculationTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShoppingListCalculationTests.swift; sourceTree = "<group>"; };
 		E2E53A2EA2921E634FBA84A1 /* ShoppingListRecalculationTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShoppingListRecalculationTests.swift; sourceTree = "<group>"; };
+		5D6576CB0A31D16D8FE662F0 /* SeasoningStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SeasoningStore.swift; sourceTree = "<group>"; };
+		9EE108184394A9936282FD8D /* SeasoningInputValidation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SeasoningInputValidation.swift; sourceTree = "<group>"; };
+		42048BADC8616F0EB817D252 /* AppModel+Settings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "AppModel+Settings.swift"; sourceTree = "<group>"; };
+		27C20700A5DA2DC75A369906 /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
+		B4FB2094FD07779809CF169A /* WeekCopyView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WeekCopyView.swift; sourceTree = "<group>"; };
+		E09CB98D98EE69C7DCE9854D /* BackupView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BackupView.swift; sourceTree = "<group>"; };
+		004C11F9DF5BF3292F8C4E4C /* WeekCopyAndSettingsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WeekCopyAndSettingsTests.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -220,6 +234,7 @@
 		32BE15C0308F3EE00040EA0A /* Data */ = {
 			isa = PBXGroup;
 			children = (
+				5D6576CB0A31D16D8FE662F0 /* SeasoningStore.swift */,
 				D4D0647F17CE9EB6727DC355 /* PlanStore.swift */,
 				C66F8B911CD41722EDC06AB4 /* AppData.swift */,
 				32BE15BE308F3EE00040EA0A /* SQLiteConnection.swift */,
@@ -234,6 +249,9 @@
 		32BE15E6308F3EE00040EA0A /* Screens */ = {
 			isa = PBXGroup;
 			children = (
+				E09CB98D98EE69C7DCE9854D /* BackupView.swift */,
+				B4FB2094FD07779809CF169A /* WeekCopyView.swift */,
+				27C20700A5DA2DC75A369906 /* SettingsView.swift */,
 				1A86D8DFB74ACD9473B5EC36 /* ShoppingListView.swift */,
 				A8F46E735251D1AF7000BC8D /* ServingsEditView.swift */,
 				D4B247EBC305E6AE59CCE646 /* RecipeEditView.swift */,
@@ -250,6 +268,7 @@
 		32BE15DD308F3EE00040EA0A /* App */ = {
 			isa = PBXGroup;
 			children = (
+				42048BADC8616F0EB817D252 /* AppModel+Settings.swift */,
 				23B58B0D99142470938900DC /* AppModel+Plan.swift */,
 				9D5C7691BA83391093000A60 /* AppModel+Recalculation.swift */,
 				62C0F14EDD355980D50FB99B /* AppModel+Saving.swift */,
@@ -262,6 +281,7 @@
 		32BE15AB308F3EE00040EA0A /* Domain */ = {
 			isa = PBXGroup;
 			children = (
+				9EE108184394A9936282FD8D /* SeasoningInputValidation.swift */,
 				CA00833797CD59B08825D73B /* QuantityDisplay.swift */,
 				EEA17DA40D293ADAFCE32777 /* ShoppingListCalculator.swift */,
 				9A083C0F60606FB0B873433A /* IngredientNameMapping.swift */,
@@ -283,6 +303,7 @@
 		32BE1538308F3EE00040EA0A /* 週献立めもTests */ = {
 			isa = PBXGroup;
 			children = (
+				004C11F9DF5BF3292F8C4E4C /* WeekCopyAndSettingsTests.swift */,
 				E2E53A2EA2921E634FBA84A1 /* ShoppingListRecalculationTests.swift */,
 				8A154AE2D125E5B9F9E4524F /* ShoppingListCalculationTests.swift */,
 				B71EA5C6565FEFF299888F2A /* WeeklyPlanTests.swift */,
@@ -457,6 +478,12 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				D2E5024385866E8F384454F3 /* BackupView.swift in Sources */,
+				941500B81B50217D1B6FDE75 /* WeekCopyView.swift in Sources */,
+				617CF8D78D97B2FF79890176 /* SettingsView.swift in Sources */,
+				6023512D9A21A33CC9D76D18 /* AppModel+Settings.swift in Sources */,
+				57590DE6A447BDA1A1F56C2D /* SeasoningInputValidation.swift in Sources */,
+				4DF4DFDE1EBF9308C94CDAFD /* SeasoningStore.swift in Sources */,
 				7F724437285B8C52B265B362 /* ShoppingListView.swift in Sources */,
 				D6D68F3A39AABE43E63B8424 /* QuantityDisplay.swift in Sources */,
 				F9DB9864AE5B7B07E2A5C40E /* ShoppingListCalculator.swift in Sources */,
@@ -492,6 +519,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				20AD337DB478F7BC5D0B894C /* WeekCopyAndSettingsTests.swift in Sources */,
 				9CA6544C889FD0C0D0CB03DC /* ShoppingListRecalculationTests.swift in Sources */,
 				05991DDB877BC411AC44E9B1 /* ShoppingListCalculationTests.swift in Sources */,
 				74C4295E6044AD0AC260C6FF /* WeeklyPlanTests.swift in Sources */,

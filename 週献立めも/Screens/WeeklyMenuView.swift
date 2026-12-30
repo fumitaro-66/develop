@@ -17,10 +17,12 @@ struct WeeklyMenuView: View {
         case recipes                    // S-02 管理モード
         case selectRecipe(weekday: Int) // S-02 選択モード
         case shoppingList               // S-04
+        case settings                   // S-05
     }
 
     @State private var path: [Route] = []
     @State private var servingsTarget: PlannedDishRecord?
+    @State private var showsCopy = false
     @State private var failureMessage: String?
 
     var body: some View {
@@ -34,6 +36,11 @@ struct WeeklyMenuView: View {
             }
             .navigationTitle("週間献立")
             .toolbar {
+                ToolbarItem(placement: .topBarLeading) {
+                    NavigationLink(value: Route.settings) {
+                        Label("設定", systemImage: "gearshape")
+                    }
+                }
                 ToolbarItem(placement: .topBarTrailing) {
                     // レシピの有無や献立の有無にかかわらず常に表示する
                     NavigationLink("レシピ", value: Route.recipes)
@@ -50,7 +57,12 @@ struct WeeklyMenuView: View {
                     }))
                 case .shoppingList:
                     ShoppingListView(model: model)
+                case .settings:
+                    SettingsView(model: model)
                 }
+            }
+            .sheet(isPresented: $showsCopy) {
+                WeekCopyView(model: model)
             }
             .sheet(item: $servingsTarget) { dish in
                 ServingsEditView(model: model, dish: dish, recipeName: model.data.recipe(id: dish.recipeID)?.name ?? "")
@@ -87,6 +99,11 @@ struct WeeklyMenuView: View {
             .padding(.vertical, 4)
             NavigationLink(value: Route.shoppingList) {
                 Label(shoppingListTitle, systemImage: "cart")
+            }
+            Button {
+                showsCopy = true
+            } label: {
+                Label("他の週の献立をコピー", systemImage: "doc.on.doc")
             }
         }
     }
